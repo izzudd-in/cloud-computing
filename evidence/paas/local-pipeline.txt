@@ -1,0 +1,53 @@
+# ci/pipeline.sh (unchanged) on the simulated cluster: the tenant as the first version left it, then this version. 2026-12-19T21:49:40+07:00 2ca1868
+$ paas apply -f paas.yaml      (both from 0632efa)
+hello: create hello-router
+hello: create hello-1; create hello-2
+  hello-1 healthy
+  hello-2 healthy
+site: create site-router
+site: create site-1
+  site-1 healthy
+  hello: http://127.0.0.1:47000/
+  site: http://127.0.0.1:47001/
+$ ci/pipeline.sh check
+paas/paas.yaml: ok, 2 app(s): hello, site
+exit 0
+$ ci/pipeline.sh plan
+hosts: 1 of at least 2: apply creates the rest if the provider allows it
+hello: create hello-router
+site: create site-router
+2 app(s) to change
+exit 0
+$ ci/pipeline.sh apply
+1 of at least 2 container hosts: creating a container host (takes minutes)
+  ctr-paas-2 is ready (laptop 1)
+hello: replace hello-router
+  hello-router: standby on ctr-paas-1 (laptop 2)
+site: replace site-router
+  site-router: standby on ctr-paas-1 (laptop 2)
+  hello: http://127.0.0.1:47000/
+  site: http://127.0.0.1:47001/
+ok    http://127.0.0.1:47000/
+ok    http://127.0.0.1:47001/
+exit 0
+$ ci/pipeline.sh drift
+no changes: the tenant matches the file
+exit 0
+$ paas hosts
+ctr-paas-1     laptop 2            ready           448 MB free  hello-1, hello-2, site-1, hello-router, site-router
+ctr-paas-2     laptop 1            ready           640 MB free  hello-router-2, site-router-2
+any one spoke laptop can be lost: the rest has room for everything on it
+$ paas scale hello 1; ci/pipeline.sh drift
+hello: remove hello-2
+hello: create hello-2
+1 app(s) to change
+::error::the PaaS tenant differs from main: run the pipeline's apply
+exit 2
+$ ci/pipeline.sh apply
+hello: create hello-2
+  hello-2 healthy
+  hello: http://127.0.0.1:47000/
+  site: http://127.0.0.1:47001/
+ok    http://127.0.0.1:47000/
+ok    http://127.0.0.1:47001/
+exit 0

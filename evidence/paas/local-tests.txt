@@ -1,0 +1,632 @@
+# 2026-12-19T21:51:04+07:00  2ca1868  kit 5c4bb73
+..........
+----------------------------------------------------------------------
+Ran 10 tests in 0.119s
+
+OK
+
+===== Autoscale.test_gives_way_to_a_deployment: an update during load: the loop waits for it, nothing fails
+$ paas apply -f /tmp/tmpubopw0dg/paas.yaml
+0 of at least 2 container hosts: creating a container host (takes minutes)
+  ctr-paas-1 is ready (laptop 2)
+1 of at least 2 container hosts: creating a container host (takes minutes)
+  ctr-paas-2 is ready (laptop 1)
+web: create web-router
+web: create web-1; create web-2
+  web-1 healthy
+  web-2 healthy
+  web-router-2: standby on ctr-paas-1 (laptop 2)
+  web: http://127.0.0.1:47000/
+21:51:50 scaling web 2-5 (up 10/s, down 6/s per replica, hold 15 s); at least 2 host(s); /tmp/tmpubopw0dg/scaling.csv
+$ paas url web
+http://127.0.0.1:47000/
+$ paas env web VERSION=two START_DELAY=3
+web: replace web-1; replace web-2
+  web-3 healthy
+  web-1 healthy
+measured: deployment while the loop runs: 545 requests, 0 failed 
+21:52:32 stopped
+
+===== Autoscale.test_laptop_lost_under_load: the loop recovers by itself, while requests keep coming
+$ paas apply -f /tmp/tmptmdjj6dr/paas.yaml
+0 of at least 2 container hosts: creating a container host (takes minutes)
+  ctr-paas-1 is ready (laptop 2)
+1 of at least 2 container hosts: creating a container host (takes minutes)
+  ctr-paas-2 is ready (laptop 1)
+web: create web-router
+web: create web-1; create web-2
+  web-1 healthy
+  web-2 healthy
+  web-router-2: standby on ctr-paas-1 (laptop 2)
+  web: http://127.0.0.1:47000/
+21:53:18 scaling web 2-5 (up 10/s, down 6/s per replica, hold 15 s); at least 2 host(s); /tmp/tmptmdjj6dr/scaling.csv
+$ paas url web
+http://127.0.0.1:47000/
+21:53:39 web: web-router doesn't answer: campus port 47000 now goes to web-router-2 on ctr-paas-1
+21:54:04 not answering: ctr-paas-2
+21:54:04 recovery started
+not answering: ctr-paas-2
+[   0 s] lost: ctr-paas-2 (laptop 1) with web-1, web-router
+[  11 s] the lost hosts are out of use
+[  11 s] restoring web
+  web-1 healthy
+[  15 s] web: 2/2 replicas up
+recovery complete after 69 s
+21:55:13 recovery complete after 69 s
+21:55:15 1 of at least 2 container hosts: adding one
+hosts: min: creating a container host (takes minutes)
+measured: lost laptop, only the loop running: last failed request 20 s after the pull; all replicas back after 110 s; 1713 requests, 228 failed {'TimeoutError': 221, 'URLError': 7}
+$ paas url web
+http://127.0.0.1:47000/
+  ctr-paas-2 is ready (laptop 2)
+21:55:32 stopped
+
+===== Autoscale.test_up_and_down: load: replicas and container hosts go up; no load: down again, empty hosts are removed
+$ paas apply -f /tmp/tmp0fvdt6on/paas.yaml
+0 of at least 2 container hosts: creating a container host (takes minutes)
+  ctr-paas-1 is ready (laptop 2)
+1 of at least 2 container hosts: creating a container host (takes minutes)
+  ctr-paas-2 is ready (laptop 1)
+web: create web-router
+web: create web-1; create web-2
+  web-1 healthy
+  web-2 healthy
+  web-router-2: standby on ctr-paas-1 (laptop 2)
+  web: http://127.0.0.1:47000/
+$ paas url web
+http://127.0.0.1:47000/
+21:56:19 scaling web 2-5 (up 10/s, down 6/s per replica, hold 15 s); at least 2 host(s); /tmp/tmp0fvdt6on/scaling.csv
+21:56:21 web: 2 -> 3 replicas at 24 requests/s
+  web-3 healthy
+21:56:27 web: 3 -> 4 replicas at 39 requests/s
+  web-4 healthy
+21:56:34 web: 4 -> 5 replicas at 44 requests/s
+21:56:34 web: no room for 1 more: adding a container host
+web needs room: creating a container host (takes minutes)
+  ctr-paas-3 is ready (laptop 2)
+21:56:50 new container host ctr-paas-3
+21:56:52 web: 4 -> 5 replicas at 44 requests/s
+  web-5 healthy
+21:57:18 web: 5 -> 3 replicas at 0 requests/s
+21:57:38 web: 3 -> 2 replicas at 0 requests/s
+21:57:56 ctr-paas-3 is empty: removing it
+measured: load of about 45/s: 1934 requests, 0 failed ; highest rate at the router 44/s; replicas 2-5, hosts 2-3
+$ paas plan -f /tmp/tmp0fvdt6on/paas.yaml
+no changes: the tenant matches the file
+21:58:01 stopped
+
+===== Cli.test_commands: every command as saas/deploy.sh and ci/pipeline.sh use it
+$ paas env web VERSION=one
+web: settings kept for the first deploy
+$ paas deploy web paas-sim-app:1 --replicas 2
+web: create web-router
+no container host has 64 MB free for web-router: creating a container host (takes minutes)
+  ctr-paas-1 is ready (laptop 2)
+web: create web-1; create web-2
+  web-1 healthy
+  web-2 healthy
+  web: http://127.0.0.1:47000/
+$ paas url web
+http://127.0.0.1:47000/
+$ paas deploy web paas-sim-app:1
+web: unchanged
+  web: http://127.0.0.1:47000/
+$ paas env web VERSION=one
+web: unchanged
+$ paas list
+web              paas-sim-app:1                                 replicas 2/2 running
+  http://127.0.0.1:47000/
+$ paas logs web
+==> web-1 <==
+
+==> web-2 <==
+$ paas scale web 3
+web: create web-3
+  web-3 healthy
+$ paas scale web 3
+web: unchanged (3 replicas)
+$ paas scale web 1
+web: remove web-3; remove web-2
+$ paas deploy nosuch registry.invalid/nothing:1
+nosuch: create nosuch-router
+nosuch: create nosuch-1
+paas: job container-create-3126194beb01 failed: ctr-paas-1: docker: Error response from daemon: pull access denied for registry.invalid/nothing:1
+$ paas delete web
+web: removed 1 replica(s) and its router
+$ paas url web
+paas: no app web
+$ paas delete nosuch
+nosuch: removed 1 replica(s) and its router
+
+===== Cli.test_declarative: plan, apply, drift; a second run changes nothing; the loop's replica count is left alone
+$ paas validate -f /tmp/tmp9r7cxm28/paas.yaml
+/tmp/tmp9r7cxm28/paas.yaml: ok, 2 app(s): back, web
+$ paas plan -f /tmp/tmp9r7cxm28/paas.yaml --exit-code
+hosts: 0 of at least 2: apply creates the rest if the provider allows it
+back: create back-1
+web: create web-router; create web-1; create web-2
+2 app(s) to change
+$ paas apply -f /tmp/tmp9r7cxm28/paas.yaml
+0 of at least 2 container hosts: creating a container host (takes minutes)
+  ctr-paas-1 is ready (laptop 2)
+1 of at least 2 container hosts: creating a container host (takes minutes)
+  ctr-paas-2 is ready (laptop 1)
+back: create back-1
+  back-1 healthy
+web: create web-router
+web: create web-1; create web-2
+  web-1 healthy
+  web-2 healthy
+  web-router-2: standby on ctr-paas-1 (laptop 2)
+  web: http://127.0.0.1:47000/
+$ paas apply -f /tmp/tmp9r7cxm28/paas.yaml
+no changes: the tenant matches the file
+  web: http://127.0.0.1:47000/
+$ paas plan -f /tmp/tmp9r7cxm28/paas.yaml --exit-code
+no changes: the tenant matches the file
+$ paas scale web 3
+web: create web-3
+  web-3 healthy
+$ paas plan -f /tmp/tmp9r7cxm28/paas.yaml --exit-code
+no changes: the tenant matches the file
+$ paas scale back 0
+back: create back-router
+back: remove back-1
+  back-router-2: standby on ctr-paas-1 (laptop 2)
+$ paas plan -f /tmp/tmp9r7cxm28/paas.yaml --exit-code
+back: create back-1
+1 app(s) to change
+
+===== Cli.test_taking_turns: two commands at the same time, and a command that was killed
+$ paas deploy web paas-sim-app:1
+web: create web-router
+no container host has 64 MB free for web-router: creating a container host (takes minutes)
+  ctr-paas-1 is ready (laptop 2)
+web: create web-1
+  web-1 healthy
+  web: http://127.0.0.1:47000/
+$ paas scale web 3
+web: create web-2; create web-3
+  web-2 healthy
+  web-3 healthy
+$ paas scale web 2
+paas: waiting for 'scale web' (izzudd-ubuntu:229430)
+web: remove web-3
+
+===== FromCampus.test_deploy_measure_and_recover: deployment, request counter and recovery through the campus URL alone
+$ paas hosts add
+asked for one more: creating a container host (takes minutes)
+  ctr-paas-1 is ready (laptop 2)
+ctr-paas-1     laptop 2            ready           768 MB free  (empty)
+any one spoke laptop can be lost: the rest has room for everything on it
+$ paas hosts add
+asked for one more: creating a container host (takes minutes)
+  ctr-paas-2 is ready (laptop 1)
+ctr-paas-1     laptop 2            ready           768 MB free  (empty)
+ctr-paas-2     laptop 1            ready           768 MB free  (empty)
+any one spoke laptop can be lost: the rest has room for everything on it
+$ paas deploy web paas-sim-app:1 --replicas 2
+web: create web-router
+web: create web-1; create web-2
+  web-1 healthy
+  web-2 healthy
+  web-router-2: standby on ctr-paas-1 (laptop 2)
+  web: http://127.0.0.1:47000/
+$ paas url web
+http://127.0.0.1:47000/
+$ paas env web VERSION=two START_DELAY=3
+web: replace web-1; replace web-2
+  web-3 healthy
+  web-1 healthy
+$ paas autoscale -f /tmp/tmpx6m65wrz/paas.yaml --csv /tmp/tmpx6m65wrz/paas.yaml.csv --observe --seconds 12
+22:01:37 observing only: web 2-8 (up 10/s, down 6/s per replica, hold 30 s); at least 1 host(s); /tmp/tmpx6m65wrz/paas.yaml.csv
+22:01:49 stopped
+measured: update, from campus: 560 requests, 0 failed 
+$ paas recover
+web: web-router doesn't answer: campus port 47000 now goes to web-router-2 on ctr-paas-1
+not answering: ctr-paas-2
+[   0 s] lost: ctr-paas-2 (laptop 1) with web-1, web-router
+[  11 s] the lost hosts are out of use
+[  11 s] restoring web
+  web-1 healthy
+[  18 s] web: 2/2 replicas up
+recovery complete after 74 s
+$ paas url web
+http://127.0.0.1:47000/
+
+===== Metering.test_totals_match_requests_sent: the kit's own vdc_meter.py with our configuration, and a known number of requests
+$ paas hosts add
+asked for one more: creating a container host (takes minutes)
+  ctr-paas-1 is ready (laptop 2)
+ctr-paas-1     laptop 2            ready           768 MB free  (empty)
+any one spoke laptop can be lost: the rest has room for everything on it
+$ paas hosts add
+asked for one more: creating a container host (takes minutes)
+  ctr-paas-2 is ready (laptop 1)
+ctr-paas-1     laptop 2            ready           768 MB free  (empty)
+ctr-paas-2     laptop 1            ready           768 MB free  (empty)
+any one spoke laptop can be lost: the rest has room for everything on it
+$ paas deploy web paas-sim-app:1 --replicas 2
+web: create web-router
+web: create web-1; create web-2
+  web-1 healthy
+  web-2 healthy
+  web-router-2: standby on ctr-paas-1 (laptop 2)
+  web: http://127.0.0.1:47000/
+$ paas url web
+http://127.0.0.1:47000/
+$ vdc_meter.py --once
+vdc-meter: API http://10.199.20.1:18080 as meter, every 5 min, metrics: vm-hours, container-vcpu, tunnel-hours, app-hours, app-requests, customer-requests, customer-notes; database /tmp/tmph7w5n0kh/meter.db
+2026-12-19T15:03:58Z sampled 12 value(s), 0.002917
+$ vdc_meter.py --check
+METRIC         TENANT         VM                VALUE     QUANTITY UNIT                 COST
+vm-hours       paas           d1vm              1.000     0.083333 VM-hour          0.000000
+vm-hours       paas           notesdb           1.000     0.083333 VM-hour          0.000000
+vm-hours       paas           ctr-paas-1        1.000     0.083333 VM-hour          0.000000
+vm-hours       paas           ctr-paas-2        1.000     0.083333 VM-hour          0.000000
+container-vcpu paas           ctr:web-1         0.500     0.041667 vCPU-hour        0.000417
+container-vcpu paas           ctr:web-2         0.500     0.041667 vCPU-hour        0.000417
+container-vcpu paas           ctr:web-router      0.500     0.041667 vCPU-hour        0.000417
+container-vcpu paas           ctr:web-router-2      0.500     0.041667 vCPU-hour        0.000417
+tunnel-hours   paas           d1vm              1.000     0.083333 tunnel-hour      0.000833
+app-hours      paas           app:web           1.000     0.083333 app-hour         0.000417
+app-requests   paas           app:web         100.000   100.000000 request          0.000100
+customer-requests paas           customer:alpha-bakery-c1      5.000     5.000000 request          0.000000
+customer-requests paas           customer:new-c3      4.000     4.000000 request          0.000000
+customer-notes paas           customer:alpha-bakery-c1      3.000     0.000342 note-month       0.000000
+customer-notes paas           customer:beta-c2      3.000     0.000342 note-month       0.000000
+customer-notes paas           customer:new-c3      3.000     0.000342 note-month       0.000000
+one round of 5 min: 0.003017
+$ vdc_meter.py --check
+METRIC         TENANT         VM                VALUE     QUANTITY UNIT                 COST
+vm-hours       paas           d1vm              1.000     0.083333 VM-hour          0.000000
+vm-hours       paas           notesdb           1.000     0.083333 VM-hour          0.000000
+vm-hours       paas           ctr-paas-1        1.000     0.083333 VM-hour          0.000000
+vm-hours       paas           ctr-paas-2        1.000     0.083333 VM-hour          0.000000
+container-vcpu paas           ctr:web-1         0.500     0.041667 vCPU-hour        0.000417
+container-vcpu paas           ctr:web-2         0.500     0.041667 vCPU-hour        0.000417
+container-vcpu paas           ctr:web-router      0.500     0.041667 vCPU-hour        0.000417
+container-vcpu paas           ctr:web-router-2      0.500     0.041667 vCPU-hour        0.000417
+tunnel-hours   paas           d1vm              1.000     0.083333 tunnel-hour      0.000833
+app-hours      paas           app:web           1.000     0.083333 app-hour         0.000417
+app-requests   paas           app:web         100.000   100.000000 request          0.000100
+customer-requests paas           customer:alpha-bakery-c1      5.000     5.000000 request          0.000000
+customer-requests paas           customer:new-c3      4.000     4.000000 request          0.000000
+customer-notes paas           customer:alpha-bakery-c1      3.000     0.000342 note-month       0.000000
+customer-notes paas           customer:beta-c2      3.000     0.000342 note-month       0.000000
+customer-notes paas           customer:new-c3      3.000     0.000342 note-month       0.000000
+one round of 5 min: 0.003017
+$ vdc_meter.py --once
+vdc-meter: API http://10.199.20.1:18080 as meter, every 5 min, metrics: vm-hours, container-vcpu, tunnel-hours, app-hours, app-requests, customer-requests, customer-notes; database /tmp/tmph7w5n0kh/meter.db
+2026-12-19T15:04:03Z sampled 16 value(s), 0.003017
+$ vdc_meter.py --once
+vdc-meter: API http://10.199.20.1:18080 as meter, every 5 min, metrics: vm-hours, container-vcpu, tunnel-hours, app-hours, app-requests, customer-requests, customer-notes; database /tmp/tmph7w5n0kh/meter.db
+2026-12-19T15:04:05Z sampled 13 value(s), 0.002917
+$ vdc_meter.py --once
+vdc-meter: API http://10.199.20.1:18080 as meter, every 5 min, metrics: vm-hours, container-vcpu, tunnel-hours, app-hours, app-requests, customer-requests, customer-notes; database /tmp/tmph7w5n0kh/meter.db
+2026-12-19T15:04:07Z sampled 14 value(s), 0.002957
+$ paas deploy web paas-sim-app:1 --health /health?2
+web: replace web-router
+  web-router: standby on ctr-paas-1 (laptop 2)
+web: unchanged
+  web: http://127.0.0.1:47000/
+$ vdc_meter.py --once
+vdc-meter: API http://10.199.20.1:18080 as meter, every 5 min, metrics: vm-hours, container-vcpu, tunnel-hours, app-hours, app-requests, customer-requests, customer-notes; database /tmp/tmph7w5n0kh/meter.db
+2026-12-19T15:04:18Z sampled 14 value(s), 0.002977
+measured: 100 + 40 + 60 requests sent through two generations of routers; metered: 200
+/usr/lib/python3.12/unittest/case.py:638: ResourceWarning: unclosed <socket.socket fd=4, family=2, type=1, proto=0, laddr=('127.0.0.1', 37469)>
+  self.doCleanups()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+
+===== OneHostLeft.test_nothing_survives: the only container host goes: a new one is created, the URL and the replica count stay
+$ paas deploy web paas-sim-app:1 --replicas 2
+web: create web-router
+no container host has 64 MB free for web-router: creating a container host (takes minutes)
+  ctr-paas-1 is ready (laptop 2)
+web: create web-1; create web-2
+  web-1 healthy
+  web-2 healthy
+  web: http://127.0.0.1:47000/
+$ paas url web
+http://127.0.0.1:47000/
+$ paas recover
+not answering: ctr-paas-1
+[   0 s] lost: ctr-paas-1 (laptop 2) with web-1, web-2, web-router
+[  11 s] the lost hosts are out of use
+[  11 s] restoring web, web
+[  17 s] not everything fits on the hosts that are left
+no container host has 64 MB free for web-router: creating a container host (takes minutes)
+  ctr-paas-1 is ready (laptop 1)
+[  41 s] web: new router web-router on ctr-paas-1, campus port 47000
+  web-1 healthy
+  web-2 healthy
+recovery complete after 117 s
+measured: no host left: back after 118 s, of which a new (simulated, 5 s) host
+$ paas url web
+http://127.0.0.1:47000/
+
+===== OneHostLeft.test_returning_laptop: the lost laptop comes back with its old VM: the old address was not given to a new host
+$ paas deploy web paas-sim-app:1 --replicas 2
+web: create web-router
+no container host has 64 MB free for web-router: creating a container host (takes minutes)
+  ctr-paas-1 is ready (laptop 2)
+web: create web-1; create web-2
+  web-1 healthy
+  web-2 healthy
+  web: http://127.0.0.1:47000/
+$ paas recover
+not answering: ctr-paas-1
+[   0 s] lost: ctr-paas-1 (laptop 2) with web-1, web-2, web-router
+[  11 s] the lost hosts are out of use
+[  11 s] restoring web, web
+[  17 s] not everything fits on the hosts that are left
+no container host has 64 MB free for web-router: creating a container host (takes minutes)
+  ctr-paas-1 is ready (laptop 1)
+[  40 s] web: new router web-router on ctr-paas-1, campus port 47000
+  web-1 healthy
+  web-2 healthy
+recovery complete after 95 s
+$ paas hosts release
+address of ctr-paas-1 released
+ctr-paas-1     laptop 1            ready           320 MB free  web-router, web-1, web-2
+any one spoke laptop can be lost: the rest has room for everything on it
+
+===== OneHostLeft.test_vm_shut_off: the laptop was restarted and the host's VM is shut off: it is started, nothing is replaced
+$ paas deploy web paas-sim-app:1 --replicas 2
+web: create web-router
+no container host has 64 MB free for web-router: creating a container host (takes minutes)
+  ctr-paas-1 is ready (laptop 2)
+web: create web-1; create web-2
+  web-1 healthy
+  web-2 healthy
+  web: http://127.0.0.1:47000/
+$ paas recover
+not answering: ctr-paas-1
+ctr-paas-1: its VM is shut off: starting it
+ctr-paas-1 answers again
+recovery complete after 16 s
+$ paas url web
+http://127.0.0.1:47000/
+
+===== Recovery.test_apply_recovers_too: `paas apply` after a lost laptop: the rerun of the IaC is also a recovery
+$ paas apply -f /tmp/tmpiduaj5av/paas.yaml
+0 of at least 2 container hosts: creating a container host (takes minutes)
+  ctr-paas-1 is ready (laptop 2)
+1 of at least 2 container hosts: creating a container host (takes minutes)
+  ctr-paas-2 is ready (laptop 1)
+web: create web-router
+web: create web-1; create web-2
+  web-1 healthy
+  web-2 healthy
+  web-router-2: standby on ctr-paas-1 (laptop 2)
+  web: http://127.0.0.1:47000/
+$ paas url web
+http://127.0.0.1:47000/
+$ paas apply -f /tmp/tmpiduaj5av/paas.yaml
+not answering: ctr-paas-1: waiting up to 20 s
+[   0 s] lost: ctr-paas-1 (laptop 2) with web-2, web-router-2
+[  11 s] the lost hosts are out of use
+[  11 s] restoring web
+  web-2 healthy
+[  15 s] web: 2/2 replicas up
+1 of at least 2 container hosts: creating a container host (takes minutes)
+  ctr-paas-1 is ready (laptop 1)
+no changes: the tenant matches the file
+  web: http://127.0.0.1:47000/
+$ paas url web
+http://127.0.0.1:47000/
+
+===== Recovery.test_interrupted: the recovery itself is killed half-way; the next one finishes it
+$ paas hosts add
+asked for one more: creating a container host (takes minutes)
+  ctr-paas-1 is ready (laptop 2)
+ctr-paas-1     laptop 2            ready           768 MB free  (empty)
+any one spoke laptop can be lost: the rest has room for everything on it
+$ paas hosts add
+asked for one more: creating a container host (takes minutes)
+  ctr-paas-2 is ready (laptop 1)
+ctr-paas-1     laptop 2            ready           768 MB free  (empty)
+ctr-paas-2     laptop 1            ready           768 MB free  (empty)
+any one spoke laptop can be lost: the rest has room for everything on it
+$ paas deploy web paas-sim-app:1 --replicas 2
+web: create web-router
+web: create web-1; create web-2
+  web-1 healthy
+  web-2 healthy
+  web-router-2: standby on ctr-paas-1 (laptop 2)
+  web: http://127.0.0.1:47000/
+$ paas recover
+nothing to recover: 2 container host(s) answer, 1 app(s) complete
+$ paas url web
+http://127.0.0.1:47000/
+  | not answering: ctr-paas-1
+  | [   0 s] lost: ctr-paas-1 (laptop 2) with web-2, web-router-2
+  | [  11 s] the lost hosts are out of use
+$ paas recover
+paas: waiting for 'recover' (izzudd-ubuntu:251635)
+paas: 'recover' (izzudd-ubuntu:251635) stopped half-way: taking over
+[   0 s] restoring web
+  web-2 healthy
+[   4 s] web: 2/2 replicas up
+recovery complete after 41 s
+
+===== Recovery.test_lost_laptop_with_replicas_and_router: the laptop with the active router and a replica goes; a second run changes nothing
+$ paas hosts add
+asked for one more: creating a container host (takes minutes)
+  ctr-paas-1 is ready (laptop 2)
+ctr-paas-1     laptop 2            ready           768 MB free  (empty)
+any one spoke laptop can be lost: the rest has room for everything on it
+$ paas hosts add
+asked for one more: creating a container host (takes minutes)
+  ctr-paas-2 is ready (laptop 1)
+ctr-paas-1     laptop 2            ready           768 MB free  (empty)
+ctr-paas-2     laptop 1            ready           768 MB free  (empty)
+any one spoke laptop can be lost: the rest has room for everything on it
+$ paas deploy web paas-sim-app:1 --replicas 2
+web: create web-router
+web: create web-1; create web-2
+  web-1 healthy
+  web-2 healthy
+  web-router-2: standby on ctr-paas-1 (laptop 2)
+  web: http://127.0.0.1:47000/
+$ paas recover
+nothing to recover: 2 container host(s) answer, 1 app(s) complete
+$ paas url web
+http://127.0.0.1:47000/
+$ paas recover
+web: web-router doesn't answer: campus port 47000 now goes to web-router-2 on ctr-paas-1
+not answering: ctr-paas-2
+[   0 s] lost: ctr-paas-2 (laptop 1) with web-1, web-router
+[  11 s] the lost hosts are out of use
+[  11 s] restoring web
+  web-1 healthy
+[  15 s] web: 2/2 replicas up
+recovery complete after 108 s
+$ paas recover
+nothing to recover: 1 container host(s) answer, 1 app(s) complete
+measured: lost laptop: the last failed request ended 14 s after the pull; recovery finished after 108 s; 1101 requests, 94 failed {'TimeoutError': 88, 'ConnectionResetError': 1, 'URLError': 5}
+$ paas url web
+http://127.0.0.1:47000/
+
+===== Recovery.test_short_wifi_drop: 30 s without network is not a lost laptop: nothing is removed
+$ paas hosts add
+asked for one more: creating a container host (takes minutes)
+  ctr-paas-1 is ready (laptop 2)
+ctr-paas-1     laptop 2            ready           768 MB free  (empty)
+any one spoke laptop can be lost: the rest has room for everything on it
+$ paas hosts add
+asked for one more: creating a container host (takes minutes)
+  ctr-paas-2 is ready (laptop 1)
+ctr-paas-1     laptop 2            ready           768 MB free  (empty)
+ctr-paas-2     laptop 1            ready           768 MB free  (empty)
+any one spoke laptop can be lost: the rest has room for everything on it
+$ paas deploy web paas-sim-app:1 --replicas 2
+web: create web-router
+web: create web-1; create web-2
+  web-1 healthy
+  web-2 healthy
+  web-router-2: standby on ctr-paas-1 (laptop 2)
+  web: http://127.0.0.1:47000/
+$ paas recover
+nothing to recover: 2 container host(s) answer, 1 app(s) complete
+$ paas url web
+http://127.0.0.1:47000/
+$ paas recover
+not answering: ctr-paas-1
+ctr-paas-1 answers again
+recovery complete after 34 s
+measured: 30 s Wi-Fi drop: 344 requests, 0 failed 
+
+===== Rolling.test_a_bad_version_is_stopped: a version that never gets healthy: exit 1, and the old one keeps serving
+$ paas deploy web paas-sim-app:1 --replicas 2
+web: create web-router
+no container host has 64 MB free for web-router: creating a container host (takes minutes)
+  ctr-paas-1 is ready (laptop 2)
+web: create web-1; create web-2
+  web-1 healthy
+  web-2 healthy
+  web: http://127.0.0.1:47000/
+$ paas url web
+http://127.0.0.1:47000/
+$ paas env web BROKEN=1
+web: replace web-1; replace web-2
+paas: web-3 did not answer /health within 3 min: update stopped (paas logs web)
+measured: during the bad update: 1819 requests, 0 failed 
+$ paas env web BROKEN=
+web: remove web-3
+
+===== Rolling.test_no_failed_requests: rolling updates under light load, with apps that need different times to start
+$ paas hosts add
+asked for one more: creating a container host (takes minutes)
+  ctr-paas-1 is ready (laptop 2)
+ctr-paas-1     laptop 2            ready           768 MB free  (empty)
+any one spoke laptop can be lost: the rest has room for everything on it
+$ paas hosts add
+asked for one more: creating a container host (takes minutes)
+  ctr-paas-2 is ready (laptop 1)
+ctr-paas-1     laptop 2            ready           768 MB free  (empty)
+ctr-paas-2     laptop 1            ready           768 MB free  (empty)
+any one spoke laptop can be lost: the rest has room for everything on it
+$ paas deploy web paas-sim-app:1 --replicas 2
+web: create web-router
+web: create web-1; create web-2
+  web-1 healthy
+  web-2 healthy
+  web-router-2: standby on ctr-paas-1 (laptop 2)
+  web: http://127.0.0.1:47000/
+$ paas url web
+http://127.0.0.1:47000/
+$ paas env web START_DELAY=2 VERSION=v2
+web: replace web-1; replace web-2
+  web-3 healthy
+  web-1 healthy
+measured: update of an app that needs 2 s to start: 349 requests, 0 failed 
+$ paas env web START_DELAY=6.5 VERSION=v6.5
+web: replace web-1; replace web-3
+  web-2 healthy
+  web-1 healthy
+measured: update of an app that needs 6.5 s to start: 544 requests, 0 failed 
+$ paas env web START_DELAY=0 VERSION=v0
+web: replace web-1; replace web-2
+  web-3 healthy
+  web-1 healthy
+measured: update of an app that needs 0 s to start: 245 requests, 0 failed 
+$ paas env web START_DELAY=5 VERSION=v5
+web: replace web-1; replace web-3
+  web-2 healthy
+  web-1 healthy
+measured: update of an app that needs 5 s to start: 459 requests, 0 failed 
+measured: all rolling updates: 0 of 1597 requests failed
+
+===== Upgrade.test_from_the_first_version: apps deployed by the first version: the URL stays, the routers are replaced once
+$ paas deploy other paas-sim-app:1
+other: create other-router
+other: create other-1
+  other-1 healthy
+  other: http://127.0.0.1:47000/
+$ paas deploy web paas-sim-app:1 --replicas 2
+web: create web-router
+web: create web-1; create web-2
+  web-1 healthy
+  web-2 healthy
+  web: http://127.0.0.1:47001/
+$ paas url web
+http://127.0.0.1:47001/
+$ paas deploy web paas-sim-app:1
+web: replace web-router
+web: unchanged
+  web: http://127.0.0.1:47001/
+measured: replacing a router of the first version: 99 requests, 66 failed {'RemoteDisconnected': 49, 'ConnectionResetError': 1, 'URLError': 14, 'TimeoutError': 2}
+$ paas url web
+http://127.0.0.1:47001/
+$ paas deploy web paas-sim-app:1
+web: unchanged
+  web: http://127.0.0.1:47001/
+
+===== Upgrade.test_recover_the_first_version: a laptop is lost before anything was upgraded
+$ paas deploy web paas-sim-app:1 --replicas 2
+web: create web-router
+web: create web-1; create web-2
+  web-1 healthy
+  web-2 healthy
+  web: http://127.0.0.1:47000/
+$ paas url web
+http://127.0.0.1:47000/
+$ paas recover
+not answering: ctr-paas-1
+[   0 s] lost: ctr-paas-1 (laptop 2) with web-1, web-2, web-router
+[  11 s] the lost hosts are out of use
+[  11 s] restoring web, web
+[  17 s] not everything fits on the hosts that are left
+no container host has 64 MB free for web-router: creating a container host (takes minutes)
+  ctr-paas-1 is ready (laptop 1)
+[  40 s] web: new router web-router on ctr-paas-1, campus port 47000
+  web-1 healthy
+  web-2 healthy
+recovery complete after 95 s
+$ paas url web
+http://127.0.0.1:47000/
+----------------------------------------------------------------------
+Ran 19 tests in 2173.678s
+
+OK

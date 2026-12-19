@@ -1,0 +1,26 @@
+# Rolling update BEFORE the change (paas.py of origin/main 0632efa), simulated cluster on one machine (paas/tests/sim.py).
+# One app, 2 replicas; /health-like page polled about every 0.05 s while 'paas env' replaces both replicas.
+# Same update, different start times of the app. 2026-12-19T17:49:57+07:00
+
+== the app needs 2 s to start
+requests: 798 {'200': 756, '502': 42}
+failed at (s): [(9.1, '502'), (9.1, '502'), (9.2, '502'), (9.2, '502'), (9.3, '502'), (9.3, '502'), (9.4, '502'), (9.4, '502'), (9.5, '502'), (9.5, '502'), (9.6
+== the app needs 6.5 s to start
+requests: 779 {'200': 765, '502': 14}
+failed at (s): [(13.0, '502'), (13.1, '502'), (13.1, '502'), (13.2, '502'), (13.2, '502'), (13.3, '502'), (13.3, '502'), (13.4, '502'), (13.4, '502'), (13.5, '5
+== the app needs 2 s to start
+requests: 798 {'200': 779, '502': 19}
+failed at (s): [(9.0, '502'), (9.1, '502'), (9.1, '502'), (9.2, '502'), (9.2, '502'), (9.3, '502'), (9.3, '502'), (9.4, '502'), (9.4, '502'), (9.5, '502'), (9.5
+== the app needs 5.5 s to start
+requests: 798 {'200': 798}
+failed at (s): []
+
+== what the router logged, all updates together
+    153 Connection refused
+    118 no live upstreams
+      2 prematurely closed
+      1 reset by peer
+
+Cause: the router lists a replica as soon as its container runs, before the app listens. The refused
+requests make nginx skip that replica for 5 s (max_fails=1 fail_timeout=5s). When the old replica goes in
+that window, nginx has 'no live upstreams' and answers 502, although the new replica is healthy.

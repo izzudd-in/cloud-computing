@@ -1,0 +1,166 @@
+{
+  "since": "2026-11-19T15:42:39Z",
+  "until": "2026-12-19T15:42:39Z",
+  "lines": [
+    {
+      "metric": "app-hours",
+      "label": "PaaS app hours",
+      "unit": "app-hour",
+      "tenant": "paas",
+      "vm": "app:saas",
+      "quantity": 0.1667,
+      "cost": 0.0008
+    },
+    {
+      "metric": "app-requests",
+      "label": "PaaS app requests",
+      "unit": "request",
+      "tenant": "paas",
+      "vm": "app:saas",
+      "quantity": 13334.0,
+      "cost": 0.0133
+    },
+    {
+      "metric": "container-vcpu",
+      "label": "Container vCPU",
+      "unit": "vCPU-hour",
+      "tenant": "paas",
+      "vm": "ctr:saas-1",
+      "quantity": 0.0833,
+      "cost": 0.0008
+    },
+    {
+      "metric": "container-vcpu",
+      "label": "Container vCPU",
+      "unit": "vCPU-hour",
+      "tenant": "paas",
+      "vm": "ctr:saas-2",
+      "quantity": 0.0833,
+      "cost": 0.0008
+    },
+    {
+      "metric": "container-vcpu",
+      "label": "Container vCPU",
+      "unit": "vCPU-hour",
+      "tenant": "paas",
+      "vm": "ctr:saas-router",
+      "quantity": 0.0833,
+      "cost": 0.0008
+    },
+    {
+      "metric": "container-vcpu",
+      "label": "Container vCPU",
+      "unit": "vCPU-hour",
+      "tenant": "paas",
+      "vm": "ctr:saas-router-2",
+      "quantity": 0.0833,
+      "cost": 0.0008
+    },
+    {
+      "metric": "customer-requests",
+      "label": "SaaS customer requests",
+      "unit": "request",
+      "tenant": "paas",
+      "vm": "customer:alpha-bakery-69628756",
+      "quantity": 13328.0,
+      "cost": 0.0
+    },
+    {
+      "metric": "tunnel-hours",
+      "label": "Public tunnels",
+      "unit": "tunnel-hour",
+      "tenant": "paas",
+      "vm": "d1vm",
+      "quantity": 0.1667,
+      "cost": 0.0017
+    },
+    {
+      "metric": "vm-hours",
+      "label": "VM hours",
+      "unit": "VM-hour",
+      "tenant": "paas",
+      "vm": "ctr-paas-1",
+      "quantity": 0.1667,
+      "cost": 0.0
+    },
+    {
+      "metric": "vm-hours",
+      "label": "VM hours",
+      "unit": "VM-hour",
+      "tenant": "paas",
+      "vm": "ctr-paas-2",
+      "quantity": 0.1667,
+      "cost": 0.0
+    },
+    {
+      "metric": "vm-hours",
+      "label": "VM hours",
+      "unit": "VM-hour",
+      "tenant": "paas",
+      "vm": "d1vm",
+      "quantity": 0.1667,
+      "cost": 0.0
+    },
+    {
+      "metric": "vm-hours",
+      "label": "VM hours",
+      "unit": "VM-hour",
+      "tenant": "paas",
+      "vm": "notesdb",
+      "quantity": 0.1667,
+      "cost": 0.0
+    }
+  ],
+  "metrics": [
+    {
+      "metric": "app-hours",
+      "label": "PaaS app hours",
+      "unit": "app-hour",
+      "quantity": 0.1667,
+      "cost": 0.0008
+    },
+    {
+      "metric": "app-requests",
+      "label": "PaaS app requests",
+      "unit": "request",
+      "quantity": 13334.0,
+      "cost": 0.0133
+    },
+    {
+      "metric": "container-vcpu",
+      "label": "Container vCPU",
+      "unit": "vCPU-hour",
+      "quantity": 0.3333,
+      "cost": 0.0033
+    },
+    {
+      "metric": "customer-requests",
+      "label": "SaaS customer requests",
+      "unit": "request",
+      "quantity": 13328.0,
+      "cost": 0.0
+    },
+    {
+      "metric": "tunnel-hours",
+      "label": "Public tunnels",
+      "unit": "tunnel-hour",
+      "quantity": 0.1667,
+      "cost": 0.0017
+    },
+    {
+      "metric": "vm-hours",
+      "label": "VM hours",
+      "unit": "VM-hour",
+      "quantity": 0.6667,
+      "cost": 0.0
+    }
+  ],
+  "days": [
+    {
+      "date": "2026-12-19",
+      "cost": 0.0192
+    }
+  ],
+  "total_cost": 0.0192,
+  "rate_per_hour": 0.035
+}

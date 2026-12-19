@@ -1,0 +1,32 @@
+{
+  "interval_minutes": 5,
+  "db": "state/meter.db",
+  "metrics": [
+    {"name": "vm-hours", "label": "VM hours", "source": "vm", "value": "count", "when": "running",
+     "kind": "gauge", "per": "hour", "unit": "VM-hour", "price": 0,
+     "description": "running VMs. Price 0: the cloud already bills them at the machine type's price"},
+    {"name": "container-vcpu", "label": "Container vCPU", "source": "command",
+     "command": "python3 \"$KIT/vdc-containers/examples/containers.py\" cpus",
+     "kind": "gauge", "per": "hour", "unit": "vCPU-hour", "price": 0.01,
+     "description": "vCPUs reserved by each running container, all tenants"},
+    {"name": "tunnel-hours", "label": "Public tunnels", "source": "tunnels",
+     "kind": "gauge", "per": "hour", "unit": "tunnel-hour", "price": 0.01,
+     "description": "each open tunnel to a VM"},
+    {"name": "app-hours", "label": "PaaS app hours", "source": "command",
+     "command": "python3 \"$TEAM_REPO/paas/metering/paas_meter.py\" app-hours",
+     "kind": "gauge", "per": "hour", "unit": "app-hour", "price": 0.005,
+     "description": "each PaaS app with at least one running replica"},
+    {"name": "app-requests", "label": "PaaS app requests", "source": "command",
+     "command": "python3 \"$TEAM_REPO/paas/metering/paas_meter.py\" requests",
+     "kind": "amount", "unit": "request", "price": 0.000001,
+     "description": "requests to each PaaS app, counted by its router"},
+    {"name": "customer-requests", "label": "SaaS customer requests", "source": "command",
+     "command": "python3 \"$TEAM_REPO/paas/metering/paas_meter.py\" customer-requests",
+     "kind": "amount", "unit": "request", "price": 0,
+     "description": "requests of each SaaS customer with a valid login. Price 0: app-requests already charges them"},
+    {"name": "customer-notes", "label": "SaaS notes stored", "source": "command",
+     "command": "python3 \"$TEAM_REPO/paas/metering/paas_meter.py\" customer-notes",
+     "kind": "gauge", "per": "month", "unit": "note-month", "price": 0,
+     "description": "notes each SaaS customer has stored"}
+  ]
+}

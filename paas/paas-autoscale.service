@@ -1,0 +1,19 @@
+# The scaling loop as a service of a normal user, on the hub laptop (it is never unplugged).
+#   install -d -m 700 ~/.config/vdc            paas.env goes there (chmod 600), see paas/README.md
+#   mkdir -p ~/.config/systemd/user && cp paas/paas-autoscale.service ~/.config/systemd/user/
+#   (the repository is elsewhere than ~/cloud-computing? change WorkingDirectory in the copy)
+#   loginctl enable-linger "$USER"             so that it runs without a login
+#   systemctl --user daemon-reload && systemctl --user enable --now paas-autoscale
+#   journalctl --user -fu paas-autoscale
+[Unit]
+Description=PaaS scaling and recovery loop
+
+[Service]
+WorkingDirectory=%h/cloud-computing
+ExecStart=/usr/bin/python3 -u paas/paas.py --env-file %h/.config/vdc/paas.env autoscale -f paas/paas.yaml --csv %h/.local/share/paas/scaling.csv
+Restart=always
+RestartSec=5
+TimeoutStopSec=120
+
+[Install]
+WantedBy=default.target

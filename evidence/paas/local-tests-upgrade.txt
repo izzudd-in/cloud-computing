@@ -1,0 +1,54 @@
+# 2026-12-19T22:31:45+07:00  4939d67  kit 5c4bb73
+
+===== Upgrade.test_from_the_first_version: apps deployed by the first version: the URL stays, the routers are replaced once
+$ paas deploy other paas-sim-app:1
+other: create other-router
+other: create other-1
+  other-1 healthy
+  other: http://127.0.0.1:47000/
+$ paas deploy web paas-sim-app:1 --replicas 2
+web: create web-router
+web: create web-1; create web-2
+  web-1 healthy
+  web-2 healthy
+  web: http://127.0.0.1:47001/
+$ paas url web
+http://127.0.0.1:47001/
+$ paas deploy web paas-sim-app:1
+web: replace web-router
+web: unchanged
+  web: http://127.0.0.1:47001/
+measured: replacing a router of the first version: 94 requests, 23 failed {'RemoteDisconnected': 7, 'URLError': 14, 'TimeoutError': 2}; they were sent 1.8 to 4.0 s after the start of the deployment
+$ paas url web
+http://127.0.0.1:47001/
+$ paas deploy web paas-sim-app:1
+web: unchanged
+  web: http://127.0.0.1:47001/
+
+===== Upgrade.test_recover_the_first_version: a laptop is lost before anything was upgraded
+$ paas deploy web paas-sim-app:1 --replicas 2
+web: create web-router
+web: create web-1; create web-2
+  web-1 healthy
+  web-2 healthy
+  web: http://127.0.0.1:47000/
+$ paas url web
+http://127.0.0.1:47000/
+$ paas recover
+not answering: ctr-paas-1
+[   0 s] lost: ctr-paas-1 (laptop 2) with web-1, web-2, web-router
+[  11 s] the lost hosts are out of use
+[  11 s] restoring web, web
+[  17 s] not everything fits on the hosts that are left
+no container host has 64 MB free for web-router: creating a container host (takes minutes)
+  ctr-paas-1 is ready (laptop 1)
+[  40 s] web: new router web-router on ctr-paas-1, campus port 47000
+  web-1 healthy
+  web-2 healthy
+recovery complete after 94 s
+$ paas url web
+http://127.0.0.1:47000/
+----------------------------------------------------------------------
+Ran 2 tests in 192.997s
+
+OK
