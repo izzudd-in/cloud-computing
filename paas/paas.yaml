@@ -5,11 +5,17 @@
 #     image: IMG               # or git: URL  (+ rev, runtime: static|python, dir, cmd)
 #     port: 8000               # the port the app listens on (default 8000; static runtime: 80)
 #     health: /health          # must answer 200 before the next replica is replaced (default /health)
-#     replicas: 2              # 1-5
+#     replicas: 2              # 1-8; with a `scaling:` entry only the start value
 #     mem: 192                 # MB per replica (default 192)
 #     internal: false          # true: no router, no campus URL (a backing service)
 #     env: {KEY: value}        # ${VAR} comes from the environment (secrets from the pipeline)
 # Every app that isn't internal gets a router APP-router with one campus URL.
+#
+# hosts: {min: N}              container hosts to have from the start, so that replicas can be apart
+# scaling:                     limits for `paas autoscale`; requests/s per replica. Also for apps not in `apps:`
+hosts: {min: 2}
+scaling:
+  saas: {min: 2, max: 8, up: 10, down: 6, hold: 30}
 apps:
   hello:
     image: nginx:alpine

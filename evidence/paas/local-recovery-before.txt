@@ -1,0 +1,32 @@
+# Losing a laptop BEFORE the change (paas.py of origin/main 0632efa), simulated cluster (paas/tests/sim.py). 2026-12-19T18:02:11+07:00
+
+== the hosts and their nodes (from the simulator; hv201 and hv202 = laptop 2, the rest = the hub's laptop)
+   d1vm hub 10.199.20.10 active running []
+   notesdb hv101 10.199.20.11 active running []
+   ctr-paas-1 hv201 10.199.20.12 active running ['web-router', 'web-1', 'web-2']
+   ctr-paas-2 hv102 10.199.20.13 active running []
+   ports {'47000': {'target': 'ctr-paas-1', 'port': 20000}} ips {} down []
+
+== laptop 2 is pulled
+campus URL: HTTP 000
+
+== 45 s later, GET /addon/containers/hosts
+ctr-paas-1 status=ready free=320 containers=web-router,web-1,web-2
+ctr-paas-2 status=ready free=768 containers=
+
+== GET /tenant/vms?state=true
+d1vm status=active state=running
+notesdb status=active state=running
+ctr-paas-1 status=active state=unknown
+ctr-paas-2 status=active state=running
+
+$ paas scale web 2      (the command the README gives for replacing dead replicas)
+web: replace web-router
+paas: job container-create-5cda27357335 failed: ctr-paas-1: ssh: connect to host 10.199.20.12 port 22: Connection timed out
+exit 1 after 100 s
+campus URL: HTTP 000
+
+== where the service put the replacement
+web-1 host=ctr-paas-1 status=running 
+web-2 host=ctr-paas-1 status=running 
+web-router host=ctr-paas-1 status=error ctr-paas-1: ssh: connect to host 10.199.20.12 port 22: Connection timed out
