@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Notes{% endblock %}</title>
+  <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/app.css">
+  <script src="/static/app.js" defer></script>
+</head>
+{% block page %}
+<body class="plain">
+  <main>
+    {% block main %}{% endblock %}
+  </main>
+  <footer>Version {{ version }}</footer>
+</body>
+{% endblock %}
+</html>

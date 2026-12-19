@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% macro field(name, label, type, value, autocomplete, hint="") %}
+{% set error = (errors or {}).get(name) %}
+<label for="{{ name }}">{{ label }}</label>
+<input id="{{ name }}" name="{{ name }}" type="{{ type }}" value="{{ value }}" autocomplete="{{ autocomplete }}" required
+  {% if error %}aria-invalid="true"{% endif %} {% if error or hint %}aria-describedby="{{ name }}-help"{% endif %}>
+{% if error %}<p class="error" id="{{ name }}-help">{{ error }}</p>
+{% elif hint %}<p class="hint" id="{{ name }}-help">{{ hint }}</p>{% endif %}
+{% endmacro %}
+{% block title %}Create a workspace – Notes{% endblock %}
+{% block main %}
+<h1>Create a workspace</h1>
+<form method="post" action="/signup" data-once>
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  {% if errors and errors.form %}<p class="error" role="alert">{{ errors.form }}</p>{% endif %}
+  {{ field("workspace", "Workspace name", "text", workspace, "organization", "Your team or company. Only you can see its notes.") }}
+  {{ field("email", "Email", "email", email, "username") }}
+  {{ field("password", "Password", "password", "", "new-password", "At least 8 characters.") }}
+  <button class="primary">Create workspace</button>
+</form>
+<p>Already have one? <a href="/login">Log in</a></p>
+{% endblock %}

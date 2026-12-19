@@ -1,0 +1,250 @@
+@font-face {
+  font-family: "Atkinson Hyperlegible Next";
+  src: url("atkinson-next.woff2") format("woff2");
+  font-weight: 200 800;
+  font-display: swap;
+}
+
+:root {
+  --ink: #1b1f1d;
+  --soft: #59615d;
+  --rule: #d8dcda;
+  --paper: #fff;
+  --side: #f5f6f5;
+  --accent: #1d5c45;
+  --danger: #a3271d;
+  --small: 0.875rem;
+  --large: 1.75rem;
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; margin: 0; }
+
+/* Author display rules would otherwise win over the hidden attribute. */
+[hidden] { display: none !important; }
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font: 400 1rem/1.5 "Atkinson Hyperlegible Next", system-ui, sans-serif;
+}
+
+a { color: var(--accent); text-underline-offset: 0.15em; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+input, textarea, button { color: inherit; font: inherit; }
+::placeholder { color: var(--soft); opacity: 1; }
+
+button, .primary { cursor: pointer; }
+
+.primary {
+  background: var(--accent);
+  border: 1px solid var(--accent);
+  border-radius: 3px;
+  color: #fff;
+  font-weight: 600;
+  padding: 0.4rem 0.85rem;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.primary:hover { background: #164836; }
+.primary:disabled { cursor: default; opacity: 0.6; }
+
+.quiet, .danger {
+  background: none;
+  border: 0;
+  color: var(--soft);
+  padding: 0.25rem 0;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.quiet:hover { color: var(--ink); }
+.danger { color: var(--danger); font-weight: 600; }
+.error { color: var(--danger); }
+
+footer { color: var(--soft); font-size: var(--small); }
+
+/* Sign up, log in and error pages */
+
+.plain {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  padding: clamp(2rem, 14vh, 8rem) 1.5rem 1.5rem;
+}
+
+.plain main { flex: 1; margin: 0 auto; max-width: 22rem; width: 100%; }
+.plain footer { margin: 2rem auto 0; max-width: 22rem; width: 100%; }
+.plain h1 { font-size: var(--large); line-height: 1.2; margin-bottom: 1.5rem; }
+.plain form { margin-bottom: 1.5rem; }
+.plain main > p { margin-bottom: 1rem; }
+.plain label { display: block; font-weight: 600; margin: 1.25rem 0 0.25rem; }
+.plain .hint, .plain input + .error { font-size: var(--small); margin-top: 0.35rem; }
+.plain .hint { color: var(--soft); }
+.plain .primary { margin-top: 1.5rem; }
+
+.plain input:not([type="hidden"]) {
+  background: var(--paper);
+  border: 1px solid #838b87;
+  border-radius: 3px;
+  padding: 0.5rem 0.65rem;
+  width: 100%;
+}
+
+.plain input[aria-invalid] { border-color: var(--danger); }
+
+/* Notes */
+
+.app {
+  display: grid;
+  grid-template: auto minmax(0, 1fr) auto / minmax(17rem, 22rem) minmax(0, 1fr);
+  height: 100dvh;
+}
+
+.skip { left: 1rem; position: absolute; top: -4rem; }
+.skip:focus { background: var(--paper); padding: 0.25rem 0.5rem; top: 0.5rem; z-index: 2; }
+
+.app header {
+  align-items: baseline;
+  border-bottom: 1px solid var(--rule);
+  display: flex;
+  gap: 1.25rem;
+  grid-column: 1 / -1;
+  padding: 0.75rem 1.25rem;
+}
+
+.workspace {
+  color: var(--ink);
+  flex: 1;
+  font-size: 1.25rem;
+  font-weight: 700;
+  overflow: hidden;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.email { color: var(--soft); overflow: hidden; text-overflow: ellipsis; }
+
+.app nav {
+  background: var(--side);
+  border-right: 1px solid var(--rule);
+  overflow-y: auto;
+}
+
+.tools {
+  background: var(--side);
+  border-bottom: 1px solid var(--rule);
+  display: flex;
+  gap: 0.75rem;
+  padding: 0.75rem 1.25rem;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+
+.tools form { flex: 1; min-width: 0; }
+
+.tools input {
+  background: var(--paper);
+  border: 1px solid #838b87;
+  border-radius: 3px;
+  padding: 0.4rem 0.6rem;
+  width: 100%;
+}
+
+.message { color: var(--soft); overflow-wrap: anywhere; padding: 1rem 1.25rem; }
+.message a { white-space: nowrap; }
+
+.app ul { list-style: none; padding: 0; }
+.app li { border-bottom: 1px solid var(--rule); }
+
+.app li a {
+  color: inherit;
+  column-gap: 0.75rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  padding: 0.7rem 1.25rem;
+  text-decoration: none;
+}
+
+.app li a:focus-visible { outline-offset: -2px; }
+.app li a:hover { background: #eceeed; }
+.app li a[aria-current] { background: var(--paper); box-shadow: inset 3px 0 var(--accent); }
+
+.heading, .excerpt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.heading { font-weight: 600; }
+.excerpt { color: var(--soft); font-size: var(--small); grid-column: 1 / -1; }
+.app time { color: var(--soft); font-size: var(--small); }
+
+.app main { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+
+.bar {
+  align-items: baseline;
+  display: flex;
+  gap: 1.25rem;
+  min-height: 3rem;
+  padding: 0.75rem 2.5rem 0;
+}
+
+.back { display: none; white-space: nowrap; }
+.status { color: var(--soft); flex: 1; font-size: var(--small); }
+.status.error { color: var(--danger); font-size: 1rem; font-weight: 600; }
+
+.delete { position: relative; }
+.delete summary { color: var(--soft); cursor: pointer; list-style: none; text-decoration: underline; text-underline-offset: 0.15em; }
+.delete summary::-webkit-details-marker { display: none; }
+
+.delete form {
+  background: var(--paper);
+  border: 1px solid #838b87;
+  border-radius: 3px;
+  padding: 0.75rem 1rem;
+  position: absolute;
+  right: 0;
+  top: 2rem;
+  white-space: nowrap;
+  z-index: 1;
+}
+
+.delete .danger { margin-right: 1rem; }
+
+.editor { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+.editor .primary { margin: 0.75rem 2.5rem; }
+
+.editor .title, .editor textarea { background: none; border: 0; border-radius: 0; width: 100%; }
+.editor .title { font-size: var(--large); font-weight: 700; line-height: 1.3; padding: 0.25rem 2.5rem; text-overflow: ellipsis; }
+
+.editor textarea {
+  flex: 1;
+  font-size: 1.125rem;
+  line-height: 1.6;
+  /* Keeps lines readable on a wide screen, with the scrollbar still at the edge. */
+  padding: 0.5rem max(2.5rem, calc(100% - 46rem)) 2rem 2.5rem;
+  resize: none;
+}
+
+/* The caret shows where the focus is. A thin rule makes it visible from a distance. */
+.editor .title:focus-visible, .editor textarea:focus-visible {
+  box-shadow: inset 2px 0 var(--accent);
+  outline: none;
+}
+
+.app footer { border-top: 1px solid var(--rule); grid-column: 1 / -1; padding: 0.25rem 1.25rem; }
+
+@media (max-width: 45rem) {
+  .app { grid-template-columns: minmax(0, 1fr); }
+  .app header { padding: 0.6rem 1rem; }
+  .email { display: none; }
+  .app nav { border-right: 0; }
+  .app[data-view="list"] main, .app[data-view="note"] nav { display: none; }
+  .tools, .message, .app li a { padding-left: 1rem; padding-right: 1rem; }
+  .back { display: inline; }
+  .bar { gap: 1rem; padding: 0.75rem 1rem 0; }
+  .editor .title { padding: 0.25rem 1rem; }
+  .editor textarea { padding: 0.5rem 1rem 1.5rem; }
+  .editor .primary { margin: 0.75rem 1rem; }
+  .app footer { padding: 0.25rem 1rem; }
+}

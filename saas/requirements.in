@@ -1,0 +1,8 @@
+argon2-cffi
+fastapi
+httptools
+jinja2
+psycopg[binary,pool]
+python-multipart
+uvicorn
+uvloop

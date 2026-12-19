@@ -1,0 +1,7 @@
+<li data-note="{{ item.id }}">
+  <a href="/notes/{{ item.id }}{{ suffix }}" {% if item.id == current %}aria-current="true"{% endif %}>
+    <span class="heading">{{ item.heading }}</span>
+    <time datetime="{{ item.updated_at.isoformat() }}">{{ item.updated_at.strftime("%-d %b") }}</time>
+    <span class="excerpt">{{ item.excerpt or "No more text" }}</span>
+  </a>
+</li>

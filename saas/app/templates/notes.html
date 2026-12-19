@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}{{ customer.workspace }} – Notes{% endblock %}
+{% block page %}
+<body class="app" data-view="{{ view }}">
+  <a class="skip" href="#body">Skip to the note</a>
+  <header>
+    <a class="workspace" href="/notes">{{ customer.workspace }}</a>
+    <span class="email">{{ customer.email }}</span>
+    <form method="post" action="/logout" data-leave>
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <button class="quiet">Log out</button>
+    </form>
+  </header>
+
+  <nav aria-label="Notes">
+    <div class="tools">
+      <form method="get" action="/notes" role="search" data-leave>
+        <input type="search" name="q" value="{{ q }}" placeholder="Search notes" aria-label="Search notes">
+      </form>
+      <a class="primary" href="/notes/new">New note</a>
+    </div>
+    {% if q %}
+    <p class="message" role="status">
+      {% if items %}Notes with “{{ q }}”.{% else %}No notes with “{{ q }}”. Try a shorter word.{% endif %}
+      <a href="/notes">Show all notes</a>
+    </p>
+    {% elif not items %}
+    <p class="message" data-empty>No notes yet. Write your first one and it will be listed here.</p>
+    {% endif %}
+    <ul>
+      {% for item in items %}{% with current = note.id if note else none %}{% include "_item.html" %}{% endwith %}{% endfor %}
+    </ul>
+    {% if more %}<p class="message"><a href="{{ more }}">Show older notes</a></p>{% endif %}
+  </nav>
+
+  <main>
+    {% if note %}
+    <div class="bar">
+      <a class="back" href="/notes{{ suffix }}">All notes</a>
+      <p class="status{% if error %} error{% endif %}" role="status" data-status>{% if error %}{{ error }}{% endif %}</p>
+      <details class="delete" {% if not note.revision %}hidden{% endif %}>
+        <summary>Delete</summary>
+        <form method="post" action="/notes/{{ note.id }}/delete" data-delete>
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          <p>Delete this note for good?</p>
+          <button class="danger">Delete note</button>
+          <button type="button" class="quiet" data-keep>Keep it</button>
+        </form>
+      </details>
+    </div>
+    <form class="editor" method="post" action="/notes{% if note.revision %}/{{ note.id }}{% endif %}" data-editor="{{ note.id }}">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <input type="hidden" name="id" value="{{ note.id }}">
+      <input type="hidden" name="revision" value="{{ note.revision }}">
+      <input type="hidden" name="q" value="{{ q }}">
+      <input class="title" name="title" value="{{ note.title }}" placeholder="Title" aria-label="Title" autocomplete="off" {% if view == "note" and not note.revision %}autofocus{% endif %}>
+      {# The newline after the tag is dropped by browsers, which keeps one at the start of a note. #}
+      <textarea id="body" name="body" placeholder="Start writing" aria-label="Note">
+{{ note.body }}</textarea>
+      <noscript><button class="primary">Save</button></noscript>
+    </form>
+    {% endif %}
+  </main>
+  <footer>Version {{ version }}</footer>
+</body>
+{% endblock %}
