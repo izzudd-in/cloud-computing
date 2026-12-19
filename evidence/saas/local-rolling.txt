@@ -1,0 +1,45 @@
+Drill: A rolling update to a version with a schema change, then a rollback, under load.
+Run by saas/local/drill.py on 19 December 2026 15:51 WIB
+One laptop, local Docker, not the cluster. Commit e0b28bf0417bb9a1010d3a95224268f9e04dece6
+
+$ saas/deploy.sh setup saas notes:e0b28bf0417bb9a1010d3a95224268f9e04dece6 3
+    [15:51:38] env saas DATABASE_URL=(hidden)
+    [15:51:38] env saas SECRET_KEY=(hidden)
+    [15:51:38] env saas USAGE_TOKEN=(hidden)
+    [15:51:38] deploy saas notes:e0b28bf0417bb9a1010d3a95224268f9e04dece6
+    saas: 1 replicas
+    saas: 3 replicas
+    [15:51:56] /health: 10 replies in a row from version e0b28bf0417bb9a1010d3a95224268f9e04dece6
+    [15:51:56] /ready: the database answers
+    [15:51:56] /login: the page is complete
+
+[15:52:00] update to a newer version, which adds a column
+$ saas/deploy.sh deploy saas notes:ffffffffffffffffffffffffffffffffffffffff
+    [15:52:00] deploy saas notes:ffffffffffffffffffffffffffffffffffffffff
+    replica 1 replaced
+    replica 2 replaced
+    replica 3 replaced
+$ saas/deploy.sh smoke ffffffffffffffffffffffffffffffffffffffff
+    [15:52:21] /health: 10 replies in a row from version ffffffffffffffffffffffffffffffffffffffff
+    [15:52:21] /ready: the database answers
+    [15:52:21] /login: the page is complete
+[15:52:25] roll back; the old version now runs on the newer schema
+$ saas/deploy.sh deploy saas notes:e0b28bf0417bb9a1010d3a95224268f9e04dece6
+    [15:52:25] deploy saas notes:e0b28bf0417bb9a1010d3a95224268f9e04dece6
+    replica 1 replaced
+    replica 2 replaced
+    replica 3 replaced
+$ saas/deploy.sh smoke e0b28bf0417bb9a1010d3a95224268f9e04dece6
+    [15:52:49] /health: 10 replies in a row from version e0b28bf0417bb9a1010d3a95224268f9e04dece6
+    [15:52:49] /ready: the database answers
+    [15:52:49] /login: the page is complete
+
+Requests sent: 1236 in 57 s, without any retries
+Failed requests: 0
+Response time: median 19 ms, 99th percentile 358 ms,
+    slowest 1025 ms
+Notes confirmed as saved: 318. Missing afterwards: 0
+Notes visible to the other customer: 0
+Both customers are still logged in with the session from before the failure
+
+PASSED

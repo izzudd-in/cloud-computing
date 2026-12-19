@@ -1,0 +1,49 @@
+Drill: A known number of requests through the router, compared with the reported usage.
+Run by saas/local/drill.py on 19 December 2026 15:56 WIB
+One laptop, local Docker, not the cluster. Commit e0b28bf0417bb9a1010d3a95224268f9e04dece6
+
+$ saas/deploy.sh setup saas notes:e0b28bf0417bb9a1010d3a95224268f9e04dece6 3
+    [15:56:36] env saas DATABASE_URL=(hidden)
+    [15:56:36] env saas SECRET_KEY=(hidden)
+    [15:56:36] env saas USAGE_TOKEN=(hidden)
+    [15:56:36] deploy saas notes:e0b28bf0417bb9a1010d3a95224268f9e04dece6
+    saas: 1 replicas
+    saas: 3 replicas
+    [15:56:53] /health: 10 replies in a row from version e0b28bf0417bb9a1010d3a95224268f9e04dece6
+    [15:56:53] /ready: the database answers
+    [15:56:54] /login: the page is complete
+
+Statuses: {200: 838}, in 2.7 s
+Replies per replica: {'replica 1': 279, 'replica 2': 280, 'replica 3': 279}
+Sent: {'Alpha Bakery': 600, 'Beta Cycles': 240}, total 840
+$ saas/scripts/usage.py
+    {
+      "customers": [
+        {
+          "customer_id": "4f087fb8-accb-4281-ad19-0d07e8ffd3f3",
+          "workspace": "Alpha Bakery",
+          "requests": 600,
+          "notes": 0
+        },
+        {
+          "customer_id": "6b113816-6eae-4358-977c-b0d2d3113580",
+          "workspace": "Beta Cycles",
+          "requests": 240,
+          "notes": 0
+        }
+      ],
+      "total": {
+        "requests": 840,
+        "notes": 0
+      }
+    }
+Counted equals sent: True
+
+Memory of each container after this load:
+notes-local-saas-1  45.68MiB / 192MiB
+notes-local-saas-2  45.7MiB / 192MiB
+notes-local-saas-3  45.88MiB / 192MiB
+notes-local-db  55.68MiB / 256MiB
+notes-local-saas-router  5.039MiB / 5.732GiB
+
+PASSED

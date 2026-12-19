@@ -1,0 +1,43 @@
+Drill: PostgreSQL stops for a minute, then becomes unreachable. No replica restarts.
+Run by saas/local/drill.py on 19 December 2026 15:54 WIB
+One laptop, local Docker, not the cluster. Commit e0b28bf0417bb9a1010d3a95224268f9e04dece6
+
+$ saas/deploy.sh setup saas notes:e0b28bf0417bb9a1010d3a95224268f9e04dece6 3
+    [15:54:14] env saas DATABASE_URL=(hidden)
+    [15:54:14] env saas SECRET_KEY=(hidden)
+    [15:54:14] env saas USAGE_TOKEN=(hidden)
+    [15:54:14] deploy saas notes:e0b28bf0417bb9a1010d3a95224268f9e04dece6
+    saas: 1 replicas
+    saas: 3 replicas
+    [15:54:33] /health: 10 replies in a row from version e0b28bf0417bb9a1010d3a95224268f9e04dece6
+    [15:54:33] /ready: the database answers
+    [15:54:33] /login: the page is complete
+
+[15:54:38] docker stop PostgreSQL, for 60 seconds
+[15:55:42] still down: /health 200, /ready 503
+[15:55:43] PostgreSQL accepts connections again
+    first good reply after 0.2 s, last failed reply after 0.0 s
+[15:55:53] /health 200, /ready 200
+[15:55:53] cut PostgreSQL off the network for 20 seconds, like a pulled cable
+[15:56:17] still cut off: /health 200, /ready 503
+[15:56:17] connected again
+    first good reply after 0.6 s, last failed reply after 0.0 s
+[15:56:27] /health 200, /ready 200
+
+Requests sent: 605 in 114 s, without any retries
+Failed requests: 80
+    59 x GET -> 503
+    21 x POST -> 503
+    first at 15:54:38, last at 15:56:13
+Response time: median 18 ms, 99th percentile 5438 ms,
+    slowest 5492 ms
+Notes confirmed as saved: 119. Missing afterwards: 0
+Notes visible to the other customer: 0
+Both customers are still logged in with the session from before the failure
+Replicas before and after, to show that none restarted:
+    /notes-local-saas-1 started 2026-12-19T08:54:14.822250269Z restarts 0
+    /notes-local-saas-2 started 2026-12-19T08:54:21.539583177Z restarts 0
+    /notes-local-saas-3 started 2026-12-19T08:54:26.694677877Z restarts 0
+    (identical afterwards)
+
+PASSED

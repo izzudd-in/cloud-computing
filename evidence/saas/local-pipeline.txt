@@ -1,0 +1,51 @@
+Drill: The pipeline's production steps, with a version whose login page is broken.
+Run by saas/local/drill.py on 19 December 2026 15:53 WIB
+One laptop, local Docker, not the cluster. Commit e0b28bf0417bb9a1010d3a95224268f9e04dece6
+
+$ saas/deploy.sh setup saas notes:e0b28bf0417bb9a1010d3a95224268f9e04dece6 3
+    [15:53:08] env saas DATABASE_URL=(hidden)
+    [15:53:08] env saas SECRET_KEY=(hidden)
+    [15:53:08] env saas USAGE_TOKEN=(hidden)
+    [15:53:08] deploy saas notes:e0b28bf0417bb9a1010d3a95224268f9e04dece6
+    saas: 1 replicas
+    saas: 3 replicas
+    [15:53:28] /health: 10 replies in a row from version e0b28bf0417bb9a1010d3a95224268f9e04dece6
+    [15:53:28] /ready: the database answers
+    [15:53:28] /login: the page is complete
+
+Running setup a second time must change nothing:
+$ saas/deploy.sh setup saas notes:e0b28bf0417bb9a1010d3a95224268f9e04dece6 3
+    [15:53:29] env saas DATABASE_URL=(hidden)
+    [15:53:29] env saas SECRET_KEY=(hidden)
+    [15:53:29] env saas USAGE_TOKEN=(hidden)
+    [15:53:29] deploy saas notes:e0b28bf0417bb9a1010d3a95224268f9e04dece6
+    nothing to change
+    [15:53:29] /health: 10 replies in a row from version e0b28bf0417bb9a1010d3a95224268f9e04dece6
+    [15:53:29] /ready: the database answers
+    [15:53:29] /login: the page is complete
+$ saas/deploy.sh version
+    e0b28bf0417bb9a1010d3a95224268f9e04dece6
+[15:53:29] deploy a version that answers /health but has no login page
+$ saas/deploy.sh deploy saas notes:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+    [15:53:29] deploy saas notes:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+    replica 1 replaced
+    replica 2 replaced
+    replica 3 replaced
+$ saas/deploy.sh smoke bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+    [15:53:49] /health: 10 replies in a row from version bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+    [15:53:49] /ready: the database answers
+    curl: (22) The requested URL returned error: 500
+    [15:53:50] FAILED: /login does not load
+Smoke test exit status: 1
+[15:53:50] the smoke test failed, so redeploy the previous tag
+$ saas/deploy.sh deploy saas notes:e0b28bf0417bb9a1010d3a95224268f9e04dece6
+    [15:53:50] deploy saas notes:e0b28bf0417bb9a1010d3a95224268f9e04dece6
+    replica 1 replaced
+    replica 2 replaced
+    replica 3 replaced
+$ saas/deploy.sh smoke e0b28bf0417bb9a1010d3a95224268f9e04dece6
+    [15:54:08] /health: 10 replies in a row from version e0b28bf0417bb9a1010d3a95224268f9e04dece6
+    [15:54:08] /ready: the database answers
+    [15:54:08] /login: the page is complete
+
+PASSED

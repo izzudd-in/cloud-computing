@@ -1,0 +1,31 @@
+Drill: Three replicas share sessions and data. One is killed in use.
+Run by saas/local/drill.py on 19 December 2026 15:50 WIB
+One laptop, local Docker, not the cluster. Commit e0b28bf0417bb9a1010d3a95224268f9e04dece6
+
+$ saas/deploy.sh setup saas notes:e0b28bf0417bb9a1010d3a95224268f9e04dece6 3
+    [15:50:35] env saas DATABASE_URL=(hidden)
+    [15:50:35] env saas SECRET_KEY=(hidden)
+    [15:50:35] env saas USAGE_TOKEN=(hidden)
+    [15:50:35] deploy saas notes:e0b28bf0417bb9a1010d3a95224268f9e04dece6
+    saas: 1 replicas
+    saas: 3 replicas
+    [15:50:53] /health: 10 replies in a row from version e0b28bf0417bb9a1010d3a95224268f9e04dece6
+    [15:50:53] /ready: the database answers
+    [15:50:53] /login: the page is complete
+
+Replies per replica, same sessions on all: {'replica 1': 67, 'replica 2': 67, 'replica 3': 67}
+[15:51:02] docker kill (SIGKILL) replica 2
+[15:51:17] the PaaS replaces the dead replica
+$ saas/deploy.sh scale saas 3
+    saas: 3 replicas
+Replies per replica after that: {'replica 1': 40, 'replica 2': 39, 'replica 3': 39}
+
+Requests sent: 706 in 35 s, without any retries
+Failed requests: 0
+Response time: median 17 ms, 99th percentile 1018 ms,
+    slowest 1025 ms
+Notes confirmed as saved: 155. Missing afterwards: 0
+Notes visible to the other customer: 0
+Both customers are still logged in with the session from before the failure
+
+PASSED
