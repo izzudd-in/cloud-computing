@@ -5,7 +5,7 @@
 
 Start it before the pull, stop it with Ctrl-C when all is well again. /ready goes through the router and a
 replica to the database, so 200 means that the whole app works. The file has no address in it.
-Every question is a new connection with at most 3 seconds, like a browser that tries again.
+The summary is also written next to it, as watch.txt. Every question is a new connection with at most 3 seconds, like a browser that tries again.
 """
 import argparse
 import os
@@ -53,12 +53,15 @@ def main():
                 time.sleep(max(0, 1 - took))
         except KeyboardInterrupt:
             pass
-    print(f"\n{asked} questions, {failed} not answered with 200")
+    summary = [f"{asked} questions, {failed} not answered with 200"]
     for since, until in outages:
-        print(f"away from {time.strftime('%H:%M:%S', time.localtime(since))} for {until - since:.0f} s")
+        summary.append(f"away from {time.strftime('%H:%M:%S', time.localtime(since))} for {until - since:.0f} s")
     if away_since is not None:
-        print("STILL AWAY when stopped")
-    print(f"longest time away: {max((b - a for a, b in outages), default=0):.0f} s")
+        summary.append("STILL AWAY when stopped")
+    summary.append(f"longest time away: {max((b - a for a, b in outages), default=0):.0f} s")
+    with open(os.path.splitext(options.out)[0] + ".txt", "w") as out:
+        print("\n".join(summary), file=out)
+    print("\n" + "\n".join(summary))
 
 
 if __name__ == "__main__":
