@@ -81,12 +81,12 @@ and their routers take 1280 MB. Calculated with the kit's `spread` policy, and t
 | After `<laptop-2>` is pulled | With hv102 | Without |
 |---|---|---|
 | Room for containers on the hub laptop | 2 x 768 MB. Without the spare host of 3.9, the second one is only created then, which takes minutes | 768 MB |
-| The SaaS | answers, all replicas and standby routers come back | answers, but with 1 of 2 replicas |
-| `hello`, `site`, `saas-staging` | complete | 1 replica each, no standby router |
+| The SaaS | answers, both replicas come back | answers, but with 1 of 2 replicas |
+| `hello`, `site`, `saas-staging` | complete | 1 replica each |
 | The recovery | `recovery complete` | `NOT complete`, until the laptop is back or `hello` and `site` are given up ([runbook, section 1](provider/runbook.md#1-a-laptop-was-lost-recover)) |
 | Until then | everything works | no deploy, no scaling, and the pipeline fails |
 
-(The SaaS is away for about 20 seconds first if the router in use was on `<laptop-2>`; otherwise no request fails.) So try hard to get hv102: close everything else on the hub laptop first.
+Either way no app has a standby router until the laptop is back: it only makes sense on a second laptop. (The SaaS is away for about 20 seconds first if the router in use was on `<laptop-2>`; otherwise no request fails.) So try hard to get hv102: close everything else on the hub laptop first.
 
 **Evidence** (Argya), from `repo$`:
 

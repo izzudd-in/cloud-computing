@@ -7,7 +7,7 @@
 | **PostgreSQL** | the SaaS shows an error page; nothing is lost as long as the disk survives | on the laptop that is never pulled; backups by hand | one copy. After a disk failure we lose everything since the last backup |
 | Switch | we don't have one; the campus Wi-Fi takes its place. If the access point fails, the laptops lose each other | nothing | all of it |
 | Cloud API, portal, container service | running apps go on, nothing can be changed or recovered | the routers keep their last list of replicas | they must be started by hand after a reboot |
-| Router of an app | the app's URL doesn't answer | a second router on another laptop | both on the hub laptop while the other one is away |
+| Router of an app | the app's URL doesn't answer | a second router on another laptop | only one router, on the hub laptop, while the other laptop is away |
 | Scaling loop | no scaling and no automatic recovery | a service that restarts; a second loop does no harm | on the hub laptop |
 | Runner | no releases; production goes on | `saas/deploy.sh` works by hand | one machine |
 
