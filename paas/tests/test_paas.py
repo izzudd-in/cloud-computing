@@ -65,6 +65,15 @@ class Load(threading.Thread):
         return f"{len(self.results)} requests, {len(self.failed)} failed {dict(collections.Counter(r[2] for r in self.failed)) or ''}"
 
 
+def sim_ready(url):
+    """wait for the first answer: the first version's deploy returns before its router serves"""
+    for _ in range(60):
+        try:
+            return urllib.request.urlopen(url, timeout=5).status == 200
+        except OSError:
+            time.sleep(0.5)
+
+
 class SimCase(unittest.TestCase):
     args, env = [], {}
 
@@ -536,12 +545,16 @@ class Upgrade(SimCase):
         self.paas("deploy", "other", IMAGE, cli=self.old)
         self.paas("deploy", "web", IMAGE, "--replicas", "2", cli=self.old)
         url = self.url()
+        self.assertTrue(sim_ready(url), "the old router serves")
         load = Load(url, 10)
         time.sleep(2)
+        t0 = time.time()
         self.paas("deploy", "web", IMAGE)
         time.sleep(3)
         load.stop()
-        print(f"measured: replacing a router of the first version: {load}")
+        at = [r[0] - t0 for r in load.failed]
+        print(f"measured: replacing a router of the first version: {load}; they were sent {min(at):.1f} to {max(at):.1f} s "
+              "after the start of the deployment")
         self.assertEqual(self.url(), url)
         self.assertEqual(set(self.where(r"web-\d+$")), {"web-1", "web-2"}, "the replicas were not touched")
         self.assertIn("web: unchanged", self.paas("deploy", "web", IMAGE))
