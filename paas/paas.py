@@ -1140,7 +1140,7 @@ def restore(api, view, lost):
         return [(app, journal[app]["want"]) for k in range(MAX_REPLICAS) for app in order if short[app] > k]
     problems = list(routers(False))
     if missing():
-        say("restoring " + ", ".join(app for app, _ in missing()))
+        say("restoring " + ", ".join(dict.fromkeys(app for app, _ in missing())))
     failed = create_replicas(api, view, missing(), new_host=False)
     for app in order:
         ups = [c["name"] for c in view.app(app)["replicas"].values() if up(c)]

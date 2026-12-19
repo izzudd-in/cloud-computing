@@ -129,7 +129,9 @@ The first version, before the parts above:
 
 ## Known limits
 
-- Recovery, scaling and metering were tested on the simulation, not on the real cluster yet.
+- Recovery, scaling and metering were tested on the simulation, not on the real cluster yet:
+  [results](../evidence/paas/README.md).
+- A lost laptop is not free of failed requests if it had the router in use: up to 20 s in the simulation.
 - The first `apply` or `deploy` with this version replaces the routers of the first version. The URL stays;
   about 3 s of requests fail, once per app.
 - If both routers of an app are lost, its URL is down until a new one runs.

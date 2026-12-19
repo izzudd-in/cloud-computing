@@ -1,0 +1,128 @@
+# paas at commit 4939d67
+# saas/deploy.sh against paas.py on the simulated cluster, 2026-12-19T22:35:02+07:00
+$ paas hosts add; paas hosts add
+asked for one more: creating a container host (takes minutes)
+  ctr-paas-2 is ready (laptop 1)
+ctr-paas-1     laptop 2            ready           768 MB free  (empty)
+ctr-paas-2     laptop 1            ready           768 MB free  (empty)
+any one spoke laptop can be lost: the rest has room for everything on it
+$ saas/deploy.sh setup saas notes-sim:0632efa9e8a52f69c514dcff671252c50c5d9c9d 2
+[22:36:08] env saas DATABASE_URL=(hidden)
+[22:36:08] env saas SECRET_KEY=(hidden)
+[22:36:08] env saas USAGE_TOKEN=(hidden)
+[22:36:08] deploy saas notes-sim:0632efa9e8a52f69c514dcff671252c50c5d9c9d
+saas: create saas-router
+saas: create saas-1
+  saas-1 healthy
+  saas-router-2: standby on ctr-paas-1 (laptop 2)
+  saas: http://127.0.0.1:47000/
+saas: create saas-2
+  saas-2 healthy
+[22:36:33] /health: 10 replies in a row from version 0632efa9e8a52f69c514dcff671252c50c5d9c9d
+[22:36:33] /ready: the database answers
+[22:36:33] /login: the page is complete
+$ saas/deploy.sh setup saas notes-sim:0632efa9e8a52f69c514dcff671252c50c5d9c9d 2     (again)
+[22:36:33] env saas DATABASE_URL=(hidden)
+[22:36:33] env saas SECRET_KEY=(hidden)
+[22:36:34] env saas USAGE_TOKEN=(hidden)
+[22:36:35] deploy saas notes-sim:0632efa9e8a52f69c514dcff671252c50c5d9c9d
+saas: unchanged
+  saas: http://127.0.0.1:47000/
+[22:36:36] /health: 10 replies in a row from version 0632efa9e8a52f69c514dcff671252c50c5d9c9d
+[22:36:36] /ready: the database answers
+[22:36:36] /login: the page is complete
+$ paas list
+saas             notes-sim:0632efa9e8a52f69c514dcff671252c50c5d replicas 2/2 running
+  http://127.0.0.1:47000/
+signup Alpha Bakery: 303
+signup Beta Cafe: 303
+vdc-meter: API http://10.199.20.1:18080 as meter, every 5 min, metrics: vm-hours, container-vcpu, tunnel-hours, app-hours, app-requests, customer-requests, customer-notes; database /tmp/claude-1000/s/239247506101/scratchpad/saas-run/meter.db
+2026-12-19T15:36:39Z sampled 10 value(s), 0.002917
+before: 2 replicas, 2 container hosts
+22:36:40 stage 1: 2 workers, up to 10 requests/s, 30s
+22:37:10 stage 2: 8 workers, up to 40 requests/s, 90s
+22:38:40 stage 3: 16 workers, up to 80 requests/s, 120s
+22:40:40 stage 4: 2 workers, up to 10 requests/s, 30s
+13328 responses, 0 of them not 200
+Results are in /tmp/claude-1000/s/239247506101/scratchpad/saas-run/load
+waiting for the scale-down, up to 600 s
+after: 2 replicas, 2 container hosts
+/tmp/claude-1000/s/239247506101/scratchpad/saas-run/load/scaling.svg: 5.9 min, replicas 2-8, hosts 2-3, 0 failed responses
+vdc-meter: API http://10.199.20.1:18080 as meter, every 5 min, metrics: vm-hours, container-vcpu, tunnel-hours, app-hours, app-requests, customer-requests, customer-notes; database /tmp/claude-1000/s/239247506101/scratchpad/saas-run/meter.db
+2026-12-19T15:42:35Z sampled 12 value(s), 0.016251
+METRIC         TENANT         VM                VALUE     QUANTITY UNIT                 COST
+vm-hours       paas           d1vm              1.000     0.083333 VM-hour          0.000000
+vm-hours       paas           notesdb           1.000     0.083333 VM-hour          0.000000
+vm-hours       paas           ctr-paas-1        1.000     0.083333 VM-hour          0.000000
+vm-hours       paas           ctr-paas-2        1.000     0.083333 VM-hour          0.000000
+container-vcpu paas           ctr:saas-1        0.500     0.041667 vCPU-hour        0.000417
+container-vcpu paas           ctr:saas-2        0.500     0.041667 vCPU-hour        0.000417
+container-vcpu paas           ctr:saas-router      0.500     0.041667 vCPU-hour        0.000417
+container-vcpu paas           ctr:saas-router-2      0.500     0.041667 vCPU-hour        0.000417
+tunnel-hours   paas           d1vm              1.000     0.083333 tunnel-hour      0.000833
+app-hours      paas           app:saas          1.000     0.083333 app-hour         0.000417
+app-requests   paas           app:saas          4.000     4.000000 request          0.000004
+one round of 5 min: 0.002921
+app-hours         paas    app:saas                                0.1667 app-hour     0.000800
+app-requests      paas    app:saas                            13334.0000 request      0.013300
+container-vcpu    paas    ctr:saas-1                              0.0833 vCPU-hour    0.000800
+container-vcpu    paas    ctr:saas-2                              0.0833 vCPU-hour    0.000800
+container-vcpu    paas    ctr:saas-router                         0.0833 vCPU-hour    0.000800
+container-vcpu    paas    ctr:saas-router-2                       0.0833 vCPU-hour    0.000800
+customer-requests paas    customer:alpha-bakery-69628756      13328.0000 request      0.000000
+tunnel-hours      paas    d1vm                                    0.1667 tunnel-hour  0.001700
+vm-hours          paas    ctr-paas-1                              0.1667 VM-hour      0.000000
+vm-hours          paas    ctr-paas-2                              0.1667 VM-hour      0.000000
+vm-hours          paas    d1vm                                    0.1667 VM-hour      0.000000
+vm-hours          paas    notesdb                                 0.1667 VM-hour      0.000000
+responses counted by the load generator: 13328
+the SaaS's own count: {'Alpha Bakery': 13328, 'Beta Cafe': 0}
+ctr-paas-1     laptop 2            ready           512 MB free  saas-router-2, saas-2
+ctr-paas-2     laptop 1            ready           512 MB free  saas-router, saas-1
+any one spoke laptop can be lost: the rest has room for everything on it
+=== rehearsal: laptop 2 (hv201, hv202) is pulled 60 s into a load test; only the loop works
+ctr-paas-1     laptop 2            ready           512 MB free  saas-router-2, saas-2
+ctr-paas-2     laptop 1            ready           512 MB free  saas-router, saas-1
+any one spoke laptop can be lost: the rest has room for everything on it
+before: 2 replicas, 2 container hosts
+22:42:40 stage 1: 2 workers, up to 10 requests/s, 30s
+22:43:10 stage 2: 6 workers, up to 30 requests/s, 180s
+22:43:39 pulled: hv201,hv202
+22:46:11 stage 3: 2 workers, up to 10 requests/s, 20s
+5616 responses, 0 of them not 200
+Results are in /tmp/claude-1000/s/239247506101/scratchpad/saas-run/pull
+waiting for the scale-down, up to 120 s
+after: 2 replicas, 2 container hosts
+/tmp/claude-1000/s/239247506101/scratchpad/saas-run/pull/scaling.svg: 5.0 min, replicas 2-4, hosts 1-2, 0 failed responses
+GET /login every 0.1 s, from 0 s = the start:
+2342 Counter({200: 2342})
+[] []
+nothing to recover: 2 container host(s) answer, 1 app(s) complete
+saas             notes-sim:0632efa9e8a52f69c514dcff671252c50c5d replicas 2/2 running
+  http://127.0.0.1:47000/
+ctr-paas-1     laptop 1            ready           576 MB free  saas-3
+ctr-paas-2     laptop 1            ready           512 MB free  saas-router, saas-1
+any one spoke laptop can be lost: the rest has room for everything on it
+[22:47:40] /health: 10 replies in a row from version 0632efa9e8a52f69c514dcff671252c50c5d9c9d
+[22:47:40] /ready: the database answers
+[22:47:40] /login: the page is complete
+{
+  "customers": [
+    {
+      "customer_id": "69628756-7478-4e9a-8ad1-22e4e587e4a9",
+      "workspace": "Alpha Bakery",
+      "requests": 18944,
+      "notes": 0
+    },
+    {
+      "customer_id": "f9613643-ee30-4b7a-ba51-595c9119dd3d",
+      "workspace": "Beta Cafe",
+      "requests": 0,
+      "notes": 0
+    }
+  ],
+  "total": {
+    "requests": 18944,
+    "notes": 0
+  }
+}
