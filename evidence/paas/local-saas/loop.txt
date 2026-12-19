@@ -1,0 +1,44 @@
+22:36:39 scaling saas 2-8 (up 10/s, down 6/s per replica, hold 30 s); at least 2 host(s); /tmp/claude-1000/s/239247506101/scratchpad/saas-run/loop.csv
+22:37:15 saas: 2 -> 3 replicas at 24 requests/s
+  saas-3 healthy
+22:37:30 saas: 3 -> 4 replicas at 35 requests/s
+  saas-4 healthy
+22:37:48 saas: 4 -> 5 replicas at 41 requests/s
+  saas-5 healthy
+22:38:44 saas: 5 -> 6 replicas at 51 requests/s
+  saas-6 healthy
+22:38:55 saas: 6 -> 8 replicas at 80 requests/s
+22:38:55 saas: no room for 2 more: adding a container host
+saas needs room: creating a container host (takes minutes)
+  ctr-paas-3 is ready (laptop 2)
+22:39:27 new container host ctr-paas-3
+22:39:30 saas: 6 -> 8 replicas at 75 requests/s
+  saas-7 healthy
+  saas-8 healthy
+22:41:04 saas: 8 -> 7 replicas at 10 requests/s
+22:41:39 saas: 7 -> 2 replicas at 0 requests/s
+22:42:22 ctr-paas-3 is empty: removing it
+22:42:28 recovery started
+nothing to recover: 2 container host(s) answer, 1 app(s) complete
+22:42:29 recovery complete after 0 s
+22:43:01 saas: 2 -> 3 replicas at 20 requests/s
+  saas-3 healthy
+22:43:19 saas: 3 -> 4 replicas at 31 requests/s
+  saas-4 healthy
+22:43:58 not answering: ctr-paas-1
+22:44:00 recovery started
+not answering: ctr-paas-1
+[   0 s] lost: ctr-paas-1 (laptop 2) with saas-2, saas-3, saas-router-2
+[  11 s] the lost hosts are out of use
+[  11 s] restoring saas, saas
+  saas-2 healthy
+[  23 s] saas: 3/4 replicas up
+[  24 s] not everything fits on the hosts that are left
+no container host has 192 MB free for saas-3: creating a container host (takes minutes)
+  ctr-paas-1 is ready (laptop 1)
+  saas-3 healthy
+recovery complete after 141 s
+22:46:21 recovery complete after 141 s
+22:46:49 saas: 4 -> 3 replicas at 2 requests/s
+22:47:26 saas: 3 -> 2 replicas at 0 requests/s
+22:47:41 stopped
