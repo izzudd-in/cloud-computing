@@ -1,7 +1,7 @@
 # PaaS (Part 2): `paas`
 
 `paas.py` turns an image (or a git repository) into replicas behind one campus URL, through the
-vdc-cluster container service. Owners: Role 2 (B) and Role 3 (C); router scaling: Role 1 (A).
+vdc-cluster container service. Owners: see [PLAN.md](../PLAN.md#1-team-and-roles).
 Python 3 standard library only (PyYAML optional, for `paas.yaml`).
 
 ```bash
