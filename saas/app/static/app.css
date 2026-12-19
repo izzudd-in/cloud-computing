@@ -214,21 +214,29 @@ footer { color: var(--soft); font-size: var(--small); }
 .editor { display: flex; flex: 1; flex-direction: column; min-height: 0; }
 .editor .primary { margin: 0.75rem 2.5rem; }
 
-.editor .title, .editor textarea { background: none; border: 0; border-radius: 0; width: 100%; }
-.editor .title { font-size: var(--large); font-weight: 700; line-height: 1.3; padding: 0.25rem 2.5rem; text-overflow: ellipsis; }
+.editor textarea { background: none; border: 0; border-radius: 0; resize: none; width: 100%; }
 
-.editor textarea {
+.editor .title {
+  field-sizing: content; /* Grows with a long title. Other browsers scroll instead. */
+  flex: none;
+  font-size: var(--large);
+  font-weight: 700;
+  line-height: 1.3;
+  max-height: 8rem;
+  padding: 0.25rem 2.5rem;
+}
+
+.editor .body {
   flex: 1;
   font-size: 1.125rem;
   line-height: 1.6;
   /* Keeps lines readable on a wide screen, with the scrollbar still at the edge. */
   padding: 0.5rem max(2.5rem, calc(100% - 46rem)) 2rem 2.5rem;
-  resize: none;
 }
 
-/* The caret shows where the focus is. A thin rule makes it visible from a distance. */
-.editor .title:focus-visible, .editor textarea:focus-visible {
-  box-shadow: inset 2px 0 var(--accent);
+/* A short mark beside the first line shows the focus, next to the caret itself. */
+.editor .title:focus-visible, .editor .body:focus-visible {
+  background: linear-gradient(var(--accent), var(--accent)) no-repeat 1.5rem 0.5rem / 3px 1.7rem;
   outline: none;
 }
 
@@ -243,8 +251,10 @@ footer { color: var(--soft); font-size: var(--small); }
   .tools, .message, .app li a { padding-left: 1rem; padding-right: 1rem; }
   .back { display: inline; }
   .bar { gap: 1rem; padding: 0.75rem 1rem 0; }
+  .app[data-view="list"] li a[aria-current] { background: none; box-shadow: none; }
   .editor .title { padding: 0.25rem 1rem; }
-  .editor textarea { padding: 0.5rem 1rem 1.5rem; }
+  .editor .body { padding: 0.5rem 1rem 1.5rem; }
+  .editor .title:focus-visible, .editor .body:focus-visible { background-position: 0.4rem 0.5rem; }
   .editor .primary { margin: 0.75rem 1rem; }
   .app footer { padding: 0.25rem 1rem; }
 }

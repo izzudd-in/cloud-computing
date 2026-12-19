@@ -258,6 +258,10 @@ def clean(text: str) -> str:
     return text.replace("\x00", "").replace("\r\n", "\n")
 
 
+def clean_title(text: str) -> str:
+    return clean(text).replace("\n", " ").strip()
+
+
 def too_long(title: str, body: str) -> str | None:
     if len(title) > TITLE_MAX:
         return f"The title is {len(title)} characters. Shorten it to {TITLE_MAX} to save."
@@ -354,7 +358,7 @@ def open_note(request: Request, user: User, note_id: str, q: str = ""):
 def create_note(
     request: Request, user: FormUser, id: Text, title: Text = "", body: Text = "", q: Text = ""
 ):
-    title, body = clean(title).strip(), clean(body)
+    title, body = clean_title(title), clean(body)
     draft = Note(parse_id(id), title, body, 0, datetime.now())
     with request.app.state.db.connection() as conn:
         if error := too_long(title, body):
@@ -379,7 +383,7 @@ def edit_note(
     body: Text = "",
     q: Text = "",
 ):
-    title, body = clean(title).strip(), clean(body)
+    title, body = clean_title(title), clean(body)
     draft = Note(parse_id(note_id), title, body, revision, datetime.now())
     with request.app.state.db.connection() as conn:
         notes = CustomerNotes(conn, user.customer.id)

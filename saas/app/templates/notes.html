@@ -53,9 +53,10 @@
       <input type="hidden" name="id" value="{{ note.id }}">
       <input type="hidden" name="revision" value="{{ note.revision }}">
       <input type="hidden" name="q" value="{{ q }}">
-      <input class="title" name="title" value="{{ note.title }}" placeholder="Title" aria-label="Title" autocomplete="off" {% if view == "note" and not note.revision %}autofocus{% endif %}>
-      {# The newline after the tag is dropped by browsers, which keeps one at the start of a note. #}
-      <textarea id="body" name="body" placeholder="Start writing" aria-label="Note">
+      {# Browsers drop the newline after a textarea tag. Without it they would drop the note's own. #}
+      <textarea class="title" name="title" rows="1" placeholder="Title" aria-label="Title" {% if view == "note" and not note.revision %}autofocus{% endif %}>
+{{ note.title }}</textarea>
+      <textarea class="body" id="body" name="body" placeholder="Start writing" aria-label="Note">
 {{ note.body }}</textarea>
       <noscript><button class="primary">Save</button></noscript>
     </form>
