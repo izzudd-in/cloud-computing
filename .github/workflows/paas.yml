@@ -1,0 +1,83 @@
+# PaaS + SaaS pipeline (D3/D4). The logic is in ci/pipeline.sh; this file only says when.
+#
+#   pull request   -> check, plan          what a merge would change (job summary)
+#   push to main   -> check, apply+smoke   the merge is the release (SaaS: --rev saas=<commit>)
+#   every night    -> drift                fails if the PaaS tenant no longer matches main
+#   by hand        -> apply or drift       (Actions > paas > Run workflow)
+#
+# Runs on a self-hosted runner (label vdc) that reaches <hub>:8080: GitHub's machines can't
+# reach the campus. Setup: ci/README.md.
+# Settings > Secrets and variables > Actions:
+#   secrets    VDC_USER, VDC_PASS               the PaaS tenant's login
+#              SAAS_TOKEN                       optional: read-only token if the repo is private
+#   variables  VDC_API                          http://<hub>:8080
+#              VDC_CONTAINERS                   http://<hub>:8080/addon/containers
+#              PAAS_RELEASE_APPS                e.g. "saas": git apps that follow this repository
+
+name: paas
+
+on:
+  pull_request:
+    paths: [paas/**, saas/**, ci/**, .github/workflows/paas.yml]
+  push:
+    branches: [main]
+    paths: [paas/**, saas/**, ci/**, .github/workflows/paas.yml]
+  schedule:
+    - cron: "30 18 * * *"                  # 01:30 in Surabaya (UTC+7)
+  workflow_dispatch:
+    inputs:
+      action:
+        description: what to do
+        type: choice
+        options: [apply, drift]
+        default: apply
+
+permissions:
+  contents: read
+
+concurrency:                               # one run at a time: never two applies on the tenant
+  group: paas-tenant
+  cancel-in-progress: false
+
+env:
+  VDC_API: ${{ vars.VDC_API }}
+  VDC_CONTAINERS: ${{ vars.VDC_CONTAINERS }}
+  VDC_USER: ${{ secrets.VDC_USER }}
+  VDC_PASS: ${{ secrets.VDC_PASS }}
+  SAAS_TOKEN: ${{ secrets.SAAS_TOKEN }}
+  PAAS_RELEASE_APPS: ${{ vars.PAAS_RELEASE_APPS }}
+
+jobs:
+  check:
+    runs-on: [self-hosted, vdc]
+    steps:
+      - uses: actions/checkout@v4
+      - run: ci/pipeline.sh check
+
+  plan:
+    # only branches of this repository: a fork's pull request would run its code on our runner
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    needs: check
+    runs-on: [self-hosted, vdc]
+    steps:
+      - uses: actions/checkout@v4
+      - run: ci/pipeline.sh plan
+
+  apply:
+    if: >-
+      (github.event_name == 'push' && github.ref == 'refs/heads/main')
+      || (github.event_name == 'workflow_dispatch' && inputs.action == 'apply')
+    needs: check
+    runs-on: [self-hosted, vdc]
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - run: ci/pipeline.sh apply
+
+  drift:
+    if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.action == 'drift')
+    needs: check
+    runs-on: [self-hosted, vdc]
+    steps:
+      - uses: actions/checkout@v4
+      - run: ci/pipeline.sh drift

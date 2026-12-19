@@ -1,0 +1,26 @@
+# D3 on the team cluster (hub = B's laptop, spoke laptop 2 over WireGuard): PaaS from an empty tenant. 2026-12-19T14:53:44+07:00
+$ paas list
+no apps
+
+$ paas plan -f paas.yaml
+hello: create hello-1; create hello-2
+site: create site-1
+2 app(s) to change
+
+$ time paas apply -f paas.yaml
+hello: create hello-1; create hello-2
+site: create site-1
+  hello-1: http://<hub>:47000/
+  hello-2: http://<hub>:47001/
+  site-1: http://<hub>:47002/
+(took 112 s)
+
+$ paas apply -f paas.yaml   (second run)
+no changes: the tenant matches the file
+  hello-1: http://<hub>:47000/
+  hello-2: http://<hub>:47001/
+  site-1: http://<hub>:47002/
+
+$ paas plan -f paas.yaml --exit-code; echo exit=$?
+no changes: the tenant matches the file
+exit=0

@@ -1,0 +1,4 @@
+$ ss -ltnp '( sport = :36100 or sport = :8080 )'
+State  Recv-Q Send-Q Local Address:Port  Peer Address:PortProcess
+LISTEN 0      5            0.0.0.0:8080       0.0.0.0:*    users:(("python3",pid=19239,fd=3))       
+LISTEN 0      2048         0.0.0.0:36100      0.0.0.0:*    users:(("uvicorn",pid=30840,fd=14))      

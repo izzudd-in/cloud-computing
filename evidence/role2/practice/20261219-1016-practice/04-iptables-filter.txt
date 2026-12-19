@@ -1,0 +1,4 @@
+$ iptables -S VDC-EDGE-FWD
+-N VDC-EDGE-FWD
+-A VDC-EDGE-FWD -i wlp0s20f3 -o br-under -m conntrack --ctstate DNAT -j ACCEPT
+-A VDC-EDGE-FWD -i br-under -o wlp0s20f3 -m conntrack --ctstate DNAT -j ACCEPT

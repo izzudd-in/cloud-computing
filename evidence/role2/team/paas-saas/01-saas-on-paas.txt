@@ -1,0 +1,30 @@
+# Notes SaaS on our PaaS, team cluster (hub = B's laptop, spokes over WireGuard). 19/12, 16:54-17:00
+# SaaS settings set with the SaaS's own saas/deploy.sh (PAAS_CLI = paas/paas.py); code from git at
+# commit e0f9855 (no GHCR image yet: that needs the pipeline runner). Database: PostgreSQL in VM
+# notesdb (tenant paas, on spoke hv101 = the hub laptop), set up with saas/database/db.sh.
+
+$ ./deploy.sh configure saas
+env saas DATABASE_URL=(hidden)
+env saas SECRET_KEY=(hidden)
+env saas USAGE_TOKEN=(hidden)
+saas: settings kept for the first deploy          <- env works before the first deploy
+
+$ paas deploy saas --git <repo> --rev e0f9855... --runtime python --dir saas --cmd "uvicorn ..." --replicas 2
+saas: create saas-router
+saas: create saas-1; create saas-2
+  saas-1 healthy                                   <- waits for /health before the next replica
+  saas-2 healthy
+  saas: http://<hub>:47002/                        (62 s)
+
+$ APP_URL=<router> ./deploy.sh smoke e0f9855...    (the SaaS's own smoke test)
+/health: 10 replies in a row from version e0f9855762c1c23ecfe5498432491f5b40ec150e
+/ready: the database answers
+/login: the page is complete
+
+$ paas env saas DB_POOL_MAX=4                      (rolling update while /health is polled every 0.5 s)
+saas: replace saas-1; replace saas-2
+  saas-1 healthy
+  saas-2 healthy                                   (51 s)
+availability during the update: 116 x 200, 4 x other (of 120)
+$ paas env saas DB_POOL_MAX=4                      (same value again)
+saas: unchanged

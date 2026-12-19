@@ -1,0 +1,18 @@
+$ grep -E ^(EDGE|EDGE_IF|EDGE_ALLOW|EDGE_HUB_SSH|JUMP_PORT|WEBCONSOLE_|VM_SSH_PORTS|TENANT_PORTS|FLOATING_POOL|GUEST_SSH_PASSWORD|CLOUD_PORT|CLOUD_BIND|CLOUD_TUNNEL) cluster.conf
+GUEST_SSH_PASSWORD=no            # yes = that password also works over SSH (cloud-init images; guests
+EDGE=yes                        # forward them (cluster.sh edge up, also done by 'up')
+EDGE_IF=                        # campus-side NIC of the main PC; empty = the one with the default route
+EDGE_ALLOW=<campus-net-1>/24       # who may connect, e.g. <ip>/24 (several: a,b)
+EDGE_HUB_SSH=45022              # -> hub:22, staff: ssh -p 45022 root@<lab PC>   (empty = off)
+JUMP_PORT=45222                 # -> hub jump host: ssh -J t-<tenant>@<lab PC>:45222 user@guest
+WEBCONSOLE_PORTS=45300-45399    # -> hub, same port: ttyd web consoles (also through the cloud API)
+VM_SSH_PORTS=46000-46999        # one per guest -> guest:22: ssh -p 46000 user@<lab PC> (empty = off)
+TENANT_PORTS=47000-47999        # booked by tenants: <lab PC>:PORT -> a guest's or extra address's port
+WEBCONSOLE_MINUTES=60           # a web console closes after this, or when its browser tab closes
+FLOATING_POOL=
+CLOUD_PORT=36100                # http://<LABPC_IP>:36100/docs
+CLOUD_BIND=0.0.0.0              # 127.0.0.1 = only from this PC
+CLOUD_TUNNELS=yes               # Cloudflare quick tunnels to guests (https://<random>.trycloudflare.com)
+CLOUD_TUNNEL_HOURS=8            # a tunnel closes after this
+CLOUD_TUNNELS_PER_TENANT=2      # default limit for new tenants (the provider can change it per tenant)
+CLOUD_TUNNEL_PROTOCOL=auto      # cloudflared to Cloudflare: auto | http2 (TCP 443 only) | quic

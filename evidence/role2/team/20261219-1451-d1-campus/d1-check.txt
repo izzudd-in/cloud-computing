@@ -1,0 +1,15 @@
+D1 campus check  2026-12-19T14:51:25+07:00  from a campus PC outside the cluster  -> <lab-pc>
+PASS  cloud API /docs (200)
+PASS  portal / (200)
+PASS  tenant login as d1user
+      tenant: d1test
+PASS  tenant has 1 SSH key(s)
+PASS  VM d1vm created (job vm-create-92413c92abed)
+      guest d1vm: cirros@10.100.20.10, campus SSH port 46000, jump t-d1test@<lab-pc>:45222
+FAIL  ssh -p 46000 (guest port)
+ssh: connect to host <lab-pc> port 46000: Connection refused
+FAIL  jump host
+ssh: connect to host <lab-pc> port 45222: Connection refused
+Connection closed by UNKNOWN port 65535
+PASS  web console opened (URL shown on screen only, not saved)
+result: 6 pass, 2 fail   (evidence in evidence/role2/20261219-1451-d1-campus)

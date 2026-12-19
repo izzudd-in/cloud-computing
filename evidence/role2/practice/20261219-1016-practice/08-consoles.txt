@@ -1,0 +1,4 @@
+$ ./cluster.sh hubctl consoles
+SID                                PORT   GUEST
+<sid>   45300  d1check
+<sid>   45304  b1

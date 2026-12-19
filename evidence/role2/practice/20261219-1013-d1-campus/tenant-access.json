@@ -1,0 +1,24 @@
+{
+    "tenant": "scripttest",
+    "subnet": "10.102.20.0/24",
+    "gateway": "10.102.20.1",
+    "dns": "10.102.20.1",
+    "internet": true,
+    "jump_host": "<lab-pc>",
+    "jump_port": 45222,
+    "jump_user": "t-scripttest",
+    "keys": 1,
+    "guests": [
+        {
+            "name": "d1check",
+            "ip": "10.102.20.10",
+            "user": "cirros",
+            "ssh_port": 46002,
+            "ssh": "ssh -p 46002 cirros@<lab-pc>",
+            "ssh_jump": "ssh -J t-scripttest@<lab-pc>:45222 cirros@10.102.20.10",
+            "floating_ip": null,
+            "console": "POST /tenant/vms/d1check/console"
+        }
+    ],
+    "ssh_config": "Host scripttest-d1check\n  HostName <lab-pc>\n  Port 46002\n  User cirros\n"
+}

@@ -1,0 +1,3 @@
+$ ./cluster.sh hubctl port list
+PORT   PROTO TENANT           TARGET           ADDRESS          TO
+47000  tcp   d1test           d1vm             10.100.20.10     8000

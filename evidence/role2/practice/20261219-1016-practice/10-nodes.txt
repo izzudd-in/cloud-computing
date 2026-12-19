@@ -1,0 +1,4 @@
+$ ./cluster.sh hubctl nodes
+NAME     IP             MAC               STATUS    GUESTS RAM FREE/TOTAL
+hub      10.20.0.2      52:54:00:20:00:02 Ready     1      1209/1977 MB
+hv101    10.20.1.101    52:54:00:21:01:01 Ready     1      1209/1977 MB

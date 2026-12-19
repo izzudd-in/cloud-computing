@@ -1,0 +1,32 @@
+# Drift and rolling change. 2026-12-19T11:34:59+07:00
+$ paas delete-by-hand hello-2   (someone removes a replica outside the file)
+{"job": "container-delete-00c964f775d8", "status_url": "/addon/containers/jobs/container-delete-00c964f775d8"}
+
+$ paas plan -f paas.yaml --exit-code; echo exit=$?   (what the nightly drift job runs)
+hello: create hello-2
+1 app(s) to change
+exit=2
+
+$ paas apply -f paas.yaml   (repair)
+hello: create hello-2
+  hello-1: http://<lab-pc>:47001/
+  hello-2: http://<lab-pc>:47002/
+  site-1: http://<lab-pc>:47003/
+
+# change in the file: hello env GREETING: hi -> hello (a "release")
+$ paas plan -f paas.yaml
+hello: replace hello-1; replace hello-2
+1 app(s) to change
+
+$ paas apply -f paas.yaml   (one replica at a time)
+hello: replace hello-1; replace hello-2
+  hello-1: http://<lab-pc>:47001/
+  hello-2: http://<lab-pc>:47002/
+  site-1: http://<lab-pc>:47003/
+
+$ paas list
+hello          nginx:alpine                                 replicas 2/2 running (from file)
+  hello-1: http://<lab-pc>:47001/
+  hello-2: http://<lab-pc>:47002/
+site           https://github.com/octocat/Spoon-Knife       replicas 1/1 running (from file)
+  site-1: http://<lab-pc>:47003/

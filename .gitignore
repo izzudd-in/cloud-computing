@@ -9,3 +9,20 @@ __pycache__/
 *.pem
 backups/
 *.dump
+
+# provider / PaaS side (from the local team repo)
+*.env
+paas.env
+*admin-password*
+id_*
+!id_*.pub
+userpass.txt
+# host bundles: join token + lab SSH key
+vdc-host-*.tar
+vdc-host-bundle.tar
+# kit state and runtime files, if a kit folder is ever copied in here
+state/
+logs/
+images/
+*.qcow2
+*.pyc

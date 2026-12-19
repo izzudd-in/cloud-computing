@@ -1,0 +1,9 @@
+$ ./cluster.sh edge status
+campus NIC  wlp0s20f3 (<lab-pc>)   allowed from <campus-net-1>/24
+hub ssh     ssh -p 45022 root@<lab-pc>
+jump host   ssh -J t-<tenant>@<lab-pc>:45222 <user>@<guest>
+consoles    <lab-pc>:45300-45399 -> 10.20.0.2 (hubctl consoles)
+guest ssh   d1vm           ssh -p 46000 <user>@<lab-pc>   -> 10.100.20.10:22
+guest ssh   b1             ssh -p 46001 <user>@<lab-pc>   -> 10.101.20.10:22
+tenant port d1test         <lab-pc>:47000/tcp   -> 10.100.20.10:8000
+routes      10.100.20.0/24 10.101.20.0/24 

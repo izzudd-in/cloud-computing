@@ -1,0 +1,24 @@
+{
+    "tenant": "d1test",
+    "subnet": "10.100.20.0/24",
+    "gateway": "10.100.20.1",
+    "dns": "10.100.20.1",
+    "internet": true,
+    "jump_host": "<lab-pc>",
+    "jump_port": 45222,
+    "jump_user": "t-d1test",
+    "keys": 1,
+    "guests": [
+        {
+            "name": "d1vm",
+            "ip": "10.100.20.10",
+            "user": "cirros",
+            "ssh_port": 46000,
+            "ssh": "ssh -p 46000 cirros@<lab-pc>",
+            "ssh_jump": "ssh -J t-d1test@<lab-pc>:45222 cirros@10.100.20.10",
+            "floating_ip": null,
+            "console": "POST /tenant/vms/d1vm/console"
+        }
+    ],
+    "ssh_config": "Host d1test-d1vm\n  HostName <lab-pc>\n  Port 46000\n  User cirros\n"
+}

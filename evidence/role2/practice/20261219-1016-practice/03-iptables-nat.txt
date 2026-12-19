@@ -1,0 +1,18 @@
+$ iptables -t nat -S
+-P PREROUTING ACCEPT
+-P INPUT ACCEPT
+-P OUTPUT ACCEPT
+-P POSTROUTING ACCEPT
+-N VDC-EDGE
+-N VDC-FIP
+-N VDC-FIP-POST
+-A PREROUTING -s <campus-net-1>/24 -i wlp0s20f3 -m comment --comment vdc-edge -j VDC-FIP
+-A PREROUTING -s <campus-net-1>/24 -d <lab-pc>/32 -i wlp0s20f3 -m comment --comment vdc-edge -j VDC-EDGE
+-A POSTROUTING -m comment --comment vdc-edge -j VDC-FIP-POST
+-A POSTROUTING -o br-under -m conntrack --ctstate DNAT -m comment --comment vdc-edge -j SNAT --to-source 10.20.1.1
+-A VDC-EDGE -p tcp -m tcp --dport 45022 -j DNAT --to-destination 10.20.0.2:22
+-A VDC-EDGE -p tcp -m tcp --dport 45222 -j DNAT --to-destination 10.20.0.2:45222
+-A VDC-EDGE -p tcp -m tcp --dport 45300:45399 -j DNAT --to-destination 10.20.0.2
+-A VDC-EDGE -p tcp -m tcp --dport 46000 -m comment --comment "guest d1vm" -j DNAT --to-destination 10.100.20.10:22
+-A VDC-EDGE -p tcp -m tcp --dport 46001 -m comment --comment "guest b1" -j DNAT --to-destination 10.101.20.10:22
+-A VDC-EDGE -p tcp -m tcp --dport 47000 -m comment --comment "port d1test" -j DNAT --to-destination 10.100.20.10:8000
