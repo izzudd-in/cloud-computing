@@ -1,0 +1,4 @@
+$ ./cluster.sh hubctl tenants
+TENANT           VNI    SUBNET             GATEWAY         INTERNET GUESTS HUB-TUNNELS
+d1test           100    10.100.20.0/24     10.100.20.1     on       1      g100-hv101 
+iso2             101    10.101.20.0/24     10.101.20.1     on       1      g101-hv101 

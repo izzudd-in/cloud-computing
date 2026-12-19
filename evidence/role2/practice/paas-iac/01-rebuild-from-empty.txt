@@ -1,0 +1,26 @@
+# D3: PaaS from an empty tenant, one command. 2026-12-19T11:33:24+07:00
+$ paas list   (tenant paas: no containers, no hosts, no VMs)
+no apps
+
+$ paas plan -f paas.yaml
+hello: create hello-1; create hello-2
+site: create site-1
+2 app(s) to change
+
+$ time paas apply -f paas.yaml
+hello: create hello-1; create hello-2
+site: create site-1
+  hello-1: http://<lab-pc>:47001/
+  hello-2: http://<lab-pc>:47002/
+  site-1: http://<lab-pc>:47003/
+(took 73 s)
+
+$ paas apply -f paas.yaml   (second run)
+no changes: the tenant matches the file
+  hello-1: http://<lab-pc>:47001/
+  hello-2: http://<lab-pc>:47002/
+  site-1: http://<lab-pc>:47003/
+
+$ paas plan -f paas.yaml --exit-code; echo exit=$?
+no changes: the tenant matches the file
+exit=0

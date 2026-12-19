@@ -1,0 +1,24 @@
+# Desired state of the PaaS tenant. `paas apply -f paas.yaml` makes the tenant match it;
+# a second run changes nothing. Apps deployed by hand (without this file) are left alone.
+#
+#   APP:
+#     image: IMG               # or git: URL  (+ rev, runtime: static|python, dir, cmd)
+#     port: 8000               # the port the app listens on (default 8000; static runtime: 80)
+#     health: /health          # must answer 200 before the next replica is replaced (default /health)
+#     replicas: 2              # 1-5
+#     mem: 192                 # MB per replica (default 192)
+#     internal: false          # true: no router, no campus URL (a backing service)
+#     env: {KEY: value}        # ${VAR} comes from the environment (secrets from the pipeline)
+# Every app that isn't internal gets a router APP-router with one campus URL.
+apps:
+  hello:
+    image: nginx:alpine
+    port: 80
+    health: /
+    mem: 64
+    replicas: 2
+    env: {GREETING: hello}
+  site:
+    git: https://github.com/octocat/Spoon-Knife
+    runtime: static
+    mem: 64

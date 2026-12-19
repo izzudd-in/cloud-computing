@@ -1,0 +1,4 @@
+$ ./cluster.sh hubctl ports
+GUEST          TENANT       ADDRESS          PORT
+d1vm           d1test       10.100.20.10     46000
+b1             iso2         10.101.20.10     46001

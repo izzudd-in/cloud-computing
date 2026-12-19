@@ -1,0 +1,3 @@
+$ ip route show proto 222
+10.100.20.0/24 via 10.20.0.2 dev br-under src 10.20.1.1 
+10.101.20.0/24 via 10.20.0.2 dev br-under src 10.20.1.1 

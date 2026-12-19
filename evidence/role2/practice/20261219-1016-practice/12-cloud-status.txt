@@ -1,0 +1,8 @@
+$ ./cluster.sh cloud status
+  redis  running (pid 30826)
+  api  running (pid 30840)
+  worker  running (pid 30845)
+  meter  running (pid 30850)
+  queue   Redis on state/cloud/redis.sock
+  tunnels 0 running, cloudflared: ~/vdc/cloud2023/vdc-cluster/state/cloud/bin/cloudflared
+  url     http://10.20.1.1:36100/docs
