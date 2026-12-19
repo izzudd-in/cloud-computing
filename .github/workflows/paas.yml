@@ -1,60 +1,79 @@
-# PaaS + SaaS pipeline (D3/D4). The logic is in ci/pipeline.sh; this file only says when.
+# The infrastructure pipeline: everything above the provider (database VM, PostgreSQL, PaaS, SaaS).
+# The stages are in ci/pipeline.sh; this file only says when they run. Setup: ci/README.md.
 #
-#   push to a branch -> check, plan        what merging it would change (job summary)
-#   push to main     -> check, apply+smoke the merge is the release
-# No pull_request trigger: this repository is public and the runner is our own machine, so a
-# stranger's fork must never be able to run code on it (forks can't push branches here).
-#   every night    -> drift                fails if the PaaS tenant no longer matches main
-#   by hand        -> apply or drift       (Actions > paas > Run workflow)
+#   push to a branch -> check, plan            what merging it would change, as a comment on its pull request
+#   push to main     -> check, apply, verify   the merge is the release; verify fails if a new plan
+#                                              still has something to do or a second apply changes anything
+#   every night      -> drift                  fails if the tenant no longer matches main
+#   by hand          -> any of them            Actions > paas > Run workflow
 #
-# Runs on a self-hosted runner (label vdc) that reaches <hub>:8080: GitHub's machines can't
-# reach the campus. Setup: ci/README.md.
-# Settings > Secrets and variables > Actions:
-#   secrets    VDC_USER, VDC_PASS               the PaaS tenant's login (the same account saas.yml uses)
-#   variables  VDC_API                          http://<hub>:8080
-# The SaaS has its own pipeline (saas.yml: test, image, staging, production, rollback).
+# No pull_request trigger, on purpose: this repository is public and the runner is our own machine, so a
+# stranger's fork must never get code onto it. Only we can push branches here, so a push is safe, and
+# the plan job looks up the branch's pull request itself.
+# The logs are public too: the campus address is a secret here, and ci/clean.py filters the output.
 
 name: paas
 
 on:
   push:
-    paths: [paas/**, ci/**, .github/workflows/paas.yml]
+    paths: [paas/**, ci/**, saas/database/**, .github/workflows/paas.yml]
   schedule:
     - cron: "30 18 * * *"                  # 01:30 in Surabaya (UTC+7)
   workflow_dispatch:
     inputs:
       action:
-        description: what to do
+        description: what to do (plan and drift change nothing)
         type: choice
-        options: [apply, drift]
-        default: apply
+        options: [plan, drift, apply]
+        default: plan
 
 permissions:
   contents: read
 
-concurrency:                               # one run at a time: never two applies on the tenant
-  group: paas-tenant
-  cancel-in-progress: false
-
 env:
-  VDC_API: ${{ vars.VDC_API }}
+  VDC_API: ${{ secrets.VDC_API }}
   VDC_USER: ${{ secrets.VDC_USER }}
   VDC_PASS: ${{ secrets.VDC_PASS }}
+  TENANT_SSH_KEY: ${{ secrets.TENANT_SSH_KEY }}
+  PRODUCTION_DATABASE_URL: ${{ secrets.PRODUCTION_DATABASE_URL }}
+  PRODUCTION_SECRET_KEY: ${{ secrets.PRODUCTION_SECRET_KEY }}
+  PRODUCTION_USAGE_TOKEN: ${{ secrets.PRODUCTION_USAGE_TOKEN }}
+  STAGING_DATABASE_URL: ${{ secrets.STAGING_DATABASE_URL }}
+  STAGING_SECRET_KEY: ${{ secrets.STAGING_SECRET_KEY }}
+  STAGING_USAGE_TOKEN: ${{ secrets.STAGING_USAGE_TOKEN }}
+  SAAS_IMAGE: ${{ vars.SAAS_IMAGE }}       # only used when a SaaS app doesn't exist yet
 
 jobs:
   check:
     runs-on: self-hosted
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - run: ci/check-setup.sh runner infra
       - run: ci/pipeline.sh check
 
   plan:
-    if: github.event_name == 'push' && github.ref != 'refs/heads/main'
+    if: >-
+      (github.event_name == 'push' && github.ref != 'refs/heads/main')
+      || (github.event_name == 'workflow_dispatch' && inputs.action == 'plan')
     needs: check
     runs-on: self-hosted
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      pull-requests: write                 # for the comment, nothing else
     steps:
       - uses: actions/checkout@v4
+        with: {persist-credentials: false}
       - run: ci/pipeline.sh plan
+        env:
+          PLAN_FILE: ${{ runner.temp }}/plan.md
+      - name: Put the plan on the pull request
+        if: always()
+        run: python3 ci/comment.py "$RUNNER_TEMP/plan.md"
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
 
   apply:
     if: >-
@@ -62,15 +81,24 @@ jobs:
       || (github.event_name == 'workflow_dispatch' && inputs.action == 'apply')
     needs: check
     runs-on: self-hosted
+    timeout-minutes: 60
     environment: production
+    concurrency:                           # never two applies at once. Only here: a waiting run is dropped when
+      group: paas-tenant                   # a newer one arrives, so a push to a branch could drop an apply
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
+        with: {persist-credentials: false}
       - run: ci/pipeline.sh apply
+      - name: Idempotence check
+        run: ci/pipeline.sh verify
 
   drift:
     if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.action == 'drift')
     needs: check
     runs-on: self-hosted
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+        with: {persist-credentials: false}
       - run: ci/pipeline.sh drift
