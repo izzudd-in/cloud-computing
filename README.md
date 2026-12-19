@@ -4,6 +4,7 @@
 |---|---|
 | [PLAN.md](PLAN.md) | roles, what differs from the assignment, schedule |
 | [TESTING.md](TESTING.md) | the test day, step by step: from a cold start to all evidence for D1 to D5 |
+| [REQUIREMENTS.md](REQUIREMENTS.md) | every requirement of the assignment: its state and the file that proves it |
 | [DEMO.md](DEMO.md) | the 30 minutes of the demo, with fallbacks |
 | [provider/runbook.md](provider/runbook.md) | a laptop was lost, came back, joins or leaves; a new tenant |
 

@@ -36,6 +36,7 @@ Argya follows the runbook, and the acceptance test is done by whoever did not wr
 |---|---|---|
 | The hub on one fixed, wired machine | a laptop on campus Wi-Fi | its address can change, and it is the largest single point of failure |
 | Laptops joined by a switch | WireGuard over the campus Wi-Fi | encrypted, but slower, and it depends on the hub's address |
+| At least 8 GB of RAM per laptop | `<laptop-2>` has 6 GB | two spokes take 4 of them: nothing else may run there |
 | Five people, five laptops | two people, two laptops | one spoke laptop. When it is pulled, everything has to fit on the hub laptop |
 
 The report says this openly. Nobody has approved it, so don't write that.

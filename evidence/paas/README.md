@@ -23,6 +23,7 @@ Results:
 | The real SaaS, laptop 2 lost during a load test | 0 of 5616 failed, recovery 141 s. **The router in use was on laptop 1**, so this is the easy case |
 | Laptop 2 lost, no hv102 | the SaaS answers with 1 of 2 replicas; the recovery can't complete, and nothing can be deployed until `paas-journal` is deleted or the laptop is back |
 | Laptop 2 lost at 60 requests/s, with hv102 | 0 of 3292 failed, 5 of 6 replicas back, then no room: not complete either |
+| The same at 35 requests/s, the load of the demo | 1 of 1863 failed, 4 of 4 replicas back, recovery complete after 92 s |
 | The only container host lost | back after 118 s, of which 5 s for the new host. On the cluster that takes minutes |
 | Rolling updates under light load | 0 of 1597 failed |
 | Scaling the real SaaS | 2 → 8 → 2 replicas, 2 → 3 → 2 hosts, 0 of 13328 failed |

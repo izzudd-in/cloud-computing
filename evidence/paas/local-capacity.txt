@@ -2,7 +2,7 @@
 # paas.py of 5e548af with paas/tests/sim.py: the kit's real container service and its real `spread` policy; container hosts are
 # containers and take 5 s (first run: 30 s) instead of minutes. Same nodes and VMs as on our cluster: notesdb on hv101, the first two
 # container hosts on hub and hv201 (put there by hand, as on 19/12), all others where `spread` puts them. d1vm (256 MB) is on hub in
-# runs 1 and 2, and left out in run 3, because the simulation counts it in the quota of the tenant. The router in use was on laptop 1.
+# runs 1 and 2, and left out in runs 3 and 4, because the simulation counts it in the quota of the tenant. The router in use was on laptop 1.
 # Raw output. Only this machine's name is replaced by <laptop-2>, and the lines of the simulated scheduler are kept as `sim:`.
 
 
@@ -529,3 +529,131 @@ recovery NOT complete: run it again after 7 s
 06:08:55 saas replicas 4 hosts 2
 06:10:25 saas replicas 5 hosts 2
 06:11:17 saas replicas 6 hosts 2
+
+
+================ 4. as 3, with the load of DEMO.md: 35 requests/s
+##### G-demo-load: hv102=True spare prepared=True load=35/s
+sim: ctr-paas-1 (1024 MB) -> hub
+sim: ctr-paas-2 (1024 MB) -> hv201
+$ paas apply -f /tmp/tmpqbis64pa/paas.yaml   -> exit 0
+0 of at least 2 container hosts: creating a container host (takes minutes)
+  ctr-paas-1 is ready (laptop 1)
+1 of at least 2 container hosts: creating a container host (takes minutes)
+  ctr-paas-2 is ready (laptop 2)
+hello: create hello-router
+hello: create hello-1; create hello-2
+  hello-1 healthy
+  hello-2 healthy
+  hello-router-2: standby on ctr-paas-2 (laptop 2)
+site: create site-router
+site: create site-1
+  site-1 healthy
+  site-router-2: standby on ctr-paas-2 (laptop 2)
+  hello: http://127.0.0.1:47000/
+  site: http://127.0.0.1:47001/
+$ paas deploy saas paas-sim-app:1 --replicas 2   -> exit 0
+saas: create saas-router
+saas: create saas-1; create saas-2
+  saas-1 healthy
+  saas-2 healthy
+  saas-router-2: standby on ctr-paas-2 (laptop 2)
+  saas: http://127.0.0.1:47002/
+$ paas deploy saas-staging paas-sim-app:1   -> exit 0
+saas-staging: create saas-staging-router
+saas-staging: create saas-staging-1
+  saas-staging-1 healthy
+  saas-staging-router-2: standby on ctr-paas-2 (laptop 2)
+  saas-staging: http://127.0.0.1:47003/
+$ paas recover   -> exit 0
+nothing to recover: 2 container host(s) answer, 4 app(s) complete
+$ paas hosts   -> exit 0
+ctr-paas-1     laptop 1            ready             0 MB free  hello-router, hello-1, site-router, site-1, saas-router, saas-1, saas-staging-router, saas-staging-1
+ctr-paas-2     laptop 2            ready           256 MB free  hello-2, hello-router-2, site-router-2, saas-2, saas-router-2, saas-staging-router-2
+if laptop 2 is lost, 256 MB of containers have no room: `paas hosts add`, or it takes a new host then
+sim: ctr-paas-3 (1024 MB) -> hv202
+$ paas hosts add   -> exit 0
+asked for one more: creating a container host (takes minutes)
+  ctr-paas-3 is ready (laptop 2)
+ctr-paas-1     laptop 1            ready             0 MB free  hello-router, hello-1, site-router, site-1, saas-router, saas-1, saas-staging-router, saas-staging-1
+ctr-paas-2     laptop 2            ready           256 MB free  hello-2, hello-router-2, site-router-2, saas-2, saas-router-2, saas-staging-router-2
+ctr-paas-3     laptop 2            ready           768 MB free  (empty)
+if laptop 2 is lost, 256 MB of containers have no room: `paas hosts add`, or it takes a new host then
+sim: ctr-paas-4 (1024 MB) -> hv102
+$ paas hosts add   -> exit 0
+asked for one more: creating a container host (takes minutes)
+  ctr-paas-4 is ready (laptop 1)
+ctr-paas-1     laptop 1            ready             0 MB free  hello-router, hello-1, site-router, site-1, saas-router, saas-1, saas-staging-router, saas-staging-1
+ctr-paas-2     laptop 2            ready           256 MB free  hello-2, hello-router-2, site-router-2, saas-2, saas-router-2, saas-staging-router-2
+ctr-paas-3     laptop 2            ready           768 MB free  (empty)
+ctr-paas-4     laptop 1            ready           768 MB free  (empty)
+any one spoke laptop can be lost: the rest has room for everything on it
+$ paas hosts prune   -> exit 0
+ctr-paas-3: was empty, removed
+ctr-paas-1     laptop 1            ready             0 MB free  hello-router, hello-1, site-router, site-1, saas-router, saas-1, saas-staging-router, saas-staging-1
+ctr-paas-2     laptop 2            ready           256 MB free  hello-2, hello-router-2, site-router-2, saas-2, saas-router-2, saas-staging-router-2
+ctr-paas-4     laptop 1            ready           768 MB free  (empty)
+any one spoke laptop can be lost: the rest has room for everything on it
+$ paas recover   -> exit 0
+nothing to recover: 3 container host(s) answer, 4 app(s) complete
+$ paas hosts   -> exit 0
+ctr-paas-1     laptop 1            ready             0 MB free  hello-router, hello-1, site-router, site-1, saas-router, saas-1, saas-staging-router, saas-staging-1
+ctr-paas-2     laptop 2            ready           256 MB free  hello-2, hello-router-2, site-router-2, saas-2, saas-router-2, saas-staging-router-2
+ctr-paas-4     laptop 1            ready           768 MB free  (empty)
+any one spoke laptop can be lost: the rest has room for everything on it
+$ paas url saas   -> exit 0
+http://127.0.0.1:47002/
+$ paas hosts   -> exit 0
+ctr-paas-1     laptop 1            ready             0 MB free  hello-router, hello-1, site-router, site-1, saas-router, saas-1, saas-staging-router, saas-staging-1
+ctr-paas-2     laptop 2            ready            64 MB free  hello-2, hello-router-2, site-router-2, saas-2, saas-router-2, saas-staging-router-2, saas-4
+ctr-paas-4     laptop 1            ready           576 MB free  saas-3
+any one spoke laptop can be lost: the rest has room for everything on it
+$ paas list   -> exit 0
+hello            nginx:alpine                                   replicas 2/2 running (from file)
+  http://127.0.0.1:47000/
+saas             paas-sim-app:1                                 replicas 4/4 running
+  http://127.0.0.1:47002/
+saas-staging     paas-sim-app:1                                 replicas 1/1 running
+  http://127.0.0.1:47003/
+site             nginx:alpine                                   replicas 1/1 running (from file)
+  http://127.0.0.1:47001/
+06:51:47 PULL laptop 2
+06:52:39 load stopped 1863 requests, 1 failed {'TimeoutError': 1}
+measured: probe after the pull: 0 failed, last failure ended 0 s after it
+$ paas hosts   -> exit 0
+ctr-paas-1     laptop 1            ready             0 MB free  hello-router, hello-1, site-router, site-1, saas-router, saas-1, saas-staging-router, saas-staging-1
+ctr-paas-4     laptop 1            ready           128 MB free  saas-3, saas-2, hello-2, saas-4
+any one spoke laptop can be lost: the rest has room for everything on it
+$ paas list   -> exit 0
+hello            nginx:alpine                                   replicas 2/2 running (from file)
+  http://127.0.0.1:47000/
+saas             paas-sim-app:1                                 replicas 4/4 running
+  http://127.0.0.1:47002/
+saas-staging     paas-sim-app:1                                 replicas 1/1 running
+  http://127.0.0.1:47003/
+site             nginx:alpine                                   replicas 1/1 running (from file)
+  http://127.0.0.1:47001/
+--- loop
+06:51:39 scaling saas 2-8 (up 10/s, down 6/s per replica, hold 30 s); at least 2 host(s); /tmp/tmpqbis64pa/s.csv
+06:51:41 saas: 2 -> 4 replicas at 36 requests/s
+  saas-3 healthy
+  saas-4 healthy
+06:52:06 not answering: ctr-paas-2
+06:52:07 recovery started
+not answering: ctr-paas-2
+[   0 s] lost: ctr-paas-2 (laptop 2) with hello-2, hello-router-2, saas-2, saas-4, saas-router-2, saas-staging-router-2, site-router-2
+[  11 s] the lost hosts are out of use
+[  11 s] restoring saas, hello
+  saas-2 healthy
+  hello-2 healthy
+  saas-4 healthy
+[  16 s] saas: 4/4 replicas up
+[  16 s] hello: 2/2 replicas up
+recovery complete after 92 s
+06:53:39 recovery complete after 92 s
+06:53:56 stopped
+
+06:51:39 saas replicas 2 hosts 3
+06:51:43 saas replicas 3 hosts 3
+06:51:45 saas replicas 4 hosts 3
+06:52:07 saas replicas 2 hosts 2
+06:53:31 saas replicas 4 hosts 2

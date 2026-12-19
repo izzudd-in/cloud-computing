@@ -16,7 +16,7 @@ our laptops, and on that platform a notes application (SaaS) that several custom
 
 1. **The hub is on Wi-Fi.** None of our laptops has a wired port, and the lab PCs are meant for testing. The hub's address can therefore change, and the hub laptop is a larger single point of failure than the assignment intends (section 8).
 2. **The laptops are joined by WireGuard, not by a switch.** This is the kit's own option for PCs in another subnet. It adds encryption, and costs speed, because the 1600-byte frames are split on the way.
-3. **We are two people, not five.** We have two laptops, so one spoke laptop. When it is pulled, everything must fit on the hub laptop.
+3. **We are two people, not five.** We have two laptops, so one spoke laptop, and that one has 6 GB of memory instead of the required 8. When it is pulled, everything must fit on the hub laptop.
 
 **How to read the evidence.** Every claim links to a file in the repository. Files named `local-*` come from a simulation on one laptop, with the kit's real
 container service and portal and a simulated hub; wherever we use one, the text says *simulated*. Real addresses are replaced by `<hub>`, `<lab-pc>` and `<laptop-2>`.
