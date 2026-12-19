@@ -100,9 +100,9 @@ def main():
              "| Laptop | Owner | VM-hours hosted | of which for the other's work | VM-hours its owner's work used | hosted − used |",
              "|---|---|---:|---:|---:|---:|"]
     for lap in sorted(set(hosted) | set(used) | set(owners["laptops"])):
-        lines.append(f"| {lap} | {owners['laptops'].get(lap, '?')} | {hosted[lap]:.1f} | {guests[lap]:.1f} | {used[lap]:.1f} | {hosted[lap] - used[lap]:+.1f} |")
-    lines += [f"| all | | {total:.1f} | | {sum(used.values()):.1f} | |", "",
-              f"The cloud metered {metered:.1f} VM-hours: it counts only running VMs. The rest is time in which VMs were off or their laptop was away."]
+        lines.append(f"| {lap} | {owners['laptops'].get(lap, '?')} | {hosted[lap]:.2f} | {guests[lap]:.2f} | {used[lap]:.2f} | {hosted[lap] - used[lap]:+.2f} |")
+    lines += [f"| all | | {total:.2f} | | {sum(used.values()):.2f} | |", "",
+              f"The cloud metered {metered:.2f} VM-hours: it counts only running VMs. The rest is time in which VMs were off or their laptop was away."]
     if unknown:
         lines.append(f"Not counted, because no job says when they were made: {', '.join(unknown)}.")
     if gone:

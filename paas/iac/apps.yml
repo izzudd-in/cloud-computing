@@ -1,0 +1,72 @@
+# apps.yml - the PaaS apps match ../paas.yaml, and the SaaS apps exist with the right settings.
+# The work is done by ../paas.py and ../../saas/deploy.sh; this file only decides when to call them.
+
+- name: PaaS and SaaS
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars_files: [vars.yml]
+  vars:
+    database_urls: "{{ (hostvars[db_vm.name] | default({})).database_urls | default({}) }}"
+  tasks:
+    # ---- the settings of the SaaS
+    - name: A runner makes no secrets
+      ansible.builtin.assert:
+        that: missing | length == 0
+        fail_msg: >-
+          Not in the repository's secrets, and no running app has them: {{ missing | join(', ') }}.
+          Do the first apply by hand, then store what it leaves in .secrets/ (paas/iac/README.md).
+        quiet: true
+      vars:
+        missing: "{{ setting_names | reject('search', 'DATABASE_URL') | select('in', known | dict2items | selectattr('value', 'equalto', '') | map(attribute='key')) | list }}"
+      when: in_ci
+
+    - name: All settings, with new keys where there are none
+      ansible.builtin.set_fact:
+        settings: "{{ settings | default({}) | combine({item: value}) }}"
+      loop: "{{ setting_names }}"
+      vars:
+        value: "{{ database_urls[item] | default('') if item is search('DATABASE_URL') else
+                   known[item] or lookup('ansible.builtin.password', '/dev/null', length=64, chars=['0123456789abcdef']) }}"
+      no_log: true
+
+    - name: Keep them on this machine, named like the repository's secrets
+      ansible.builtin.copy: {content: "{{ settings[item] }}", dest: "{{ secrets_dir }}/{{ item }}", mode: "0600", directory_mode: "0700"}
+      loop: "{{ setting_names }}"
+      when: not in_ci and not ansible_check_mode
+      changed_when: false            # not a change of the tenant
+      no_log: true
+
+    # ---- the PaaS
+    - name: What paas.py would change
+      ansible.builtin.command: "{{ paas_cli }} plan -f {{ paas_file | quote }} --exit-code"
+      register: paas_plan
+      changed_when: false
+      failed_when: paas_plan.rc not in [0, 2]
+      check_mode: false
+
+    - name: A plan - what an apply would change in the PaaS
+      ansible.builtin.debug: {msg: "{{ paas_plan.stdout_lines }}"}
+      when: ansible_check_mode and paas_differs
+      changed_when: true
+      vars: &paas_differs
+        paas_differs: "{{ paas_plan.rc == 2 or paas_plan.stdout is search('(?m)^(hosts|not answering):') }}"
+
+    - name: The PaaS matches paas.yaml
+      ansible.builtin.command: "{{ paas_cli }} apply -f {{ paas_file | quote }}"
+      register: paas_apply
+      when: paas_differs
+      changed_when: true
+      vars: *paas_differs
+
+    # ---- the SaaS
+    - name: Containers of the tenant now
+      ansible.builtin.uri: {url: "{{ vdc_containers }}", headers: "{{ vdc_headers }}", timeout: 60}
+      register: have_containers
+      check_mode: false
+      no_log: true
+
+    - name: The SaaS apps
+      ansible.builtin.include_tasks: tasks/saas-app.yml
+      loop: "{{ saas_apps }}"
+      loop_control: {loop_var: want, label: "{{ want.app }}"}

@@ -1,0 +1,82 @@
+# One SaaS app exists, has its settings, answers, and reaches its database. Needs `want`, `settings`.
+- name: "Compare {{ want.app }} with its settings"
+  ansible.builtin.set_fact:
+    exists: "{{ replicas | length > 0 }}"
+    differs: "{{ replicas | length > 0 and (replicas | first).env | default({}) | dict2items
+                 | selectattr('key', 'in', wanted) | items2dict != wanted }}"
+    app_env: "{{ wanted | combine({'PAAS_CLI': paas_cli}) }}"
+  vars:
+    replicas: "{{ have_containers.json | selectattr('name', 'match', '^' ~ want.app ~ '-[0-9]+$') | list }}"
+    prefix: "{{ want.target | upper }}_"
+    wanted:
+      DATABASE_URL: "{{ settings[prefix ~ 'DATABASE_URL'] }}"
+      SECRET_KEY: "{{ settings[prefix ~ 'SECRET_KEY'] }}"
+      USAGE_TOKEN: "{{ settings[prefix ~ 'USAGE_TOKEN'] }}"
+  no_log: true
+
+- name: "A plan - what an apply would change in {{ want.app }}"
+  ansible.builtin.debug:
+    msg: "{{ ('create ' ~ want.app ~ ' from ' ~ (saas_image or '(SAAS_IMAGE is not set: an apply would stop here)')) if not exists
+             else 'change the settings of ' ~ want.app ~ ', one replica at a time' }}"
+  when: ansible_check_mode and (not exists or differs)
+  changed_when: true
+
+- name: "There is an image for {{ want.app }}"
+  ansible.builtin.assert:
+    that: saas_image != ''
+    fail_msg: >-
+      {{ want.app }} does not exist yet, and SAAS_IMAGE is not set. Give an image that the SaaS pipeline has
+      pushed: SAAS_IMAGE=ghcr.io/izzudd-in/cloud-computing/saas:<commit SHA>. Everything before this step is done.
+    quiet: true
+  when: not exists and not ansible_check_mode
+
+- name: "{{ want.app }} has its settings"
+  ansible.builtin.command: "{{ repo }}/saas/deploy.sh configure {{ want.app }}"
+  environment: "{{ app_env }}"
+  when: not exists or differs
+  changed_when: true
+
+- name: "{{ want.app }} is deployed"
+  ansible.builtin.command: "{{ repo }}/saas/deploy.sh deploy {{ want.app }} {{ saas_image | quote }}"
+  environment: "{{ app_env }}"
+  when: not exists
+  changed_when: true
+
+- name: "{{ want.app }} has its first replicas"     # afterwards their number belongs to the scaling loop
+  ansible.builtin.command: "{{ repo }}/saas/deploy.sh scale {{ want.app }} {{ want.replicas }}"
+  environment: "{{ app_env }}"
+  when: not exists and want.replicas > 1
+  changed_when: true
+
+- name: "Check {{ want.app }}"
+  when: exists or not ansible_check_mode
+  block:
+    - name: "The URL of {{ want.app }}"
+      ansible.builtin.command: "{{ paas_cli }} url {{ want.app }}"
+      register: url
+      changed_when: false
+      check_mode: false
+
+    - name: "The version of {{ want.app }}"
+      ansible.builtin.command: "{{ repo }}/saas/deploy.sh version"
+      environment: {APP_URL: "{{ url.stdout | regex_replace('/$', '') }}"}
+      register: version
+      changed_when: false
+      check_mode: false
+      retries: 10
+      delay: 3
+      until: version.stdout != ''
+
+    - name: "{{ want.app }} answers and reaches its database"
+      ansible.builtin.command: "{{ repo }}/saas/deploy.sh smoke {{ version.stdout }}"
+      environment: {APP_URL: "{{ url.stdout | regex_replace('/$', '') }}"}
+      changed_when: false
+      check_mode: false
+
+    - name: "Keep the URL of {{ want.app }} with the settings"
+      ansible.builtin.copy:
+        content: "{{ url.stdout | regex_replace('/$', '') }}"
+        dest: "{{ secrets_dir }}/{{ want.target | upper }}_URL"
+        mode: "0600"
+      when: not in_ci and not ansible_check_mode
+      changed_when: false

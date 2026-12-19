@@ -1,0 +1,156 @@
+# database.yml - PostgreSQL runs in the database VM, set up by ../../saas/database/db.sh.
+# A server that is there already is adopted: its data, its container and its passwords stay.
+# db.sh runs only for what is missing.
+
+- name: PostgreSQL for the SaaS
+  hosts: database
+  gather_facts: false
+  become: true
+  vars_files: [vars.yml]
+  vars:
+    look: |  # inspect.sh, with what we know in front of it
+      DB_DIR={{ db_dir | quote }}
+      known_production={{ known.PRODUCTION_DATABASE_URL | regex_search('(?<=:)[^:@/]+(?=@)') | default('', true) | quote }}
+      known_staging={{ known.STAGING_DATABASE_URL | regex_search('(?<=:)[^:@/]+(?=@)') | default('', true) | quote }}
+      {{ lookup('file', 'files/inspect.sh') }}
+    exists: "{{ db.server != 'missing' or db.volume }}"
+    states: "{{ db.state.values() | list }}"
+    # Who listens where: as the existing server has it, otherwise on the VM's own address.
+    bind: "{{ db.config.split(' ')[1] if db.config else private_ip }}"
+    db_port: "{{ db.config.split(' ')[2] if db.config else '5432' }}"
+    must_run_up: "{{ db.server == 'missing' or 'absent' in states }}"
+  tasks:
+    - name: SSH answers
+      block:
+        - name: Wait for SSH (a new VM needs a minute)
+          ansible.builtin.wait_for_connection: {timeout: "{{ 300 if new_vm else 45 }}", connect_timeout: 10}
+          become: false
+      rescue:
+        - name: Explain
+          ansible.builtin.fail:
+            msg: >-
+              No SSH to {{ inventory_hostname }} with {{ ssh_key }}. A VM only accepts the keys that the tenant had when
+              it was created. Use that key (VDC_SSH_KEY=<file>), or add this one to ~/.ssh/authorized_keys on the VM.
+              On the hub laptop, set VDC_SSH_DIRECT=1. Nothing was changed on the VM.
+
+    - name: The VM may install from Alpine's community repository
+      ansible.builtin.replace:
+        path: /etc/apk/repositories
+        regexp: '^#\s*(http.*/community)\s*$'
+        replace: '\1'
+
+    - name: Docker is installed, and what db.sh needs
+      community.general.apk: {name: [docker, bash], update_cache: "{{ new_vm }}"}
+      register: docker_package
+
+    - name: Docker runs, now and after a reboot
+      ansible.builtin.service: {name: docker, state: started, enabled: true}
+      when: not (ansible_check_mode and docker_package is changed)
+
+    - name: Look at the database
+      ansible.builtin.command: {cmd: sh -s, stdin: "{{ look }}"}
+      register: looked
+      changed_when: false
+      check_mode: false
+      no_log: true
+
+    - name: What was found
+      ansible.builtin.set_fact: {db: "{{ looked.stdout | from_json }}"}
+      no_log: true
+
+    - name: A stopped server is started again
+      ansible.builtin.command: docker start notes-db
+      when: db.server not in ['missing', 'running']
+      changed_when: true
+      register: started
+
+    - name: Look again
+      ansible.builtin.command: {cmd: sh -s, stdin: "{{ look }}"}
+      register: looked_again
+      changed_when: false
+      no_log: true
+      when: started is changed and not ansible_check_mode
+
+    - name: What was found now
+      ansible.builtin.set_fact: {db: "{{ looked_again.stdout | from_json }}"}
+      no_log: true
+      when: started is changed and not ansible_check_mode
+
+    # db.sh sets the passwords it has in .secrets/. With the wrong ones it would lock the SaaS out.
+    - name: We have the passwords of an existing database
+      ansible.builtin.assert:
+        that: ["'refused' not in states", "not (exists and 'unknown' in states)"]
+        fail_msg: >-
+          There is a database on {{ inventory_hostname }}, but no password that opens it
+          ({{ db.state | to_json }}). Nothing was changed. Put the DATABASE_URLs that the SaaS uses
+          in {{ secrets_dir }}/PRODUCTION_DATABASE_URL and STAGING_DATABASE_URL (or the environment) and run again.
+        quiet: true
+
+    - name: A runner makes no passwords
+      ansible.builtin.assert:
+        that: "'unknown' not in states"
+        fail_msg: >-
+          The database is new, and PRODUCTION_DATABASE_URL or STAGING_DATABASE_URL is not in the repository's secrets.
+          A password made on a runner would be lost with the checkout. Do the first apply by hand (paas/iac/README.md).
+        quiet: true
+      when: in_ci and not exists
+
+    - name: An existing container keeps its settings
+      ansible.builtin.assert:
+        that: lookup('file', repo ~ '/saas/database/db.sh') is search(db.config.split(' ')[0] | regex_escape)
+        fail_msg: >-
+          notes-db runs {{ db.config.split(' ')[0] }}, db.sh has another image, and a role is missing.
+          db.sh would replace the container. Nothing was changed; do that by hand after a backup.
+        quiet: true
+      when: db.server != 'missing' and must_run_up
+
+    - name: db.sh is on the VM
+      ansible.builtin.copy: {src: "{{ repo }}/saas/database/db.sh", dest: "{{ db_dir }}/", mode: "0755"}
+      when: not (ansible_check_mode and new_vm)
+
+    - name: The folder for its passwords
+      ansible.builtin.file: {path: "{{ db_dir }}/.secrets", state: directory, mode: "0700"}
+
+    - name: db.sh has the passwords that are in use
+      ansible.builtin.copy: {content: "{{ db.passwords[item] }}", dest: "{{ db_dir }}/.secrets/{{ item }}", mode: "0600"}
+      loop: [production, staging, postgres]
+      when: db.passwords[item] != ''
+      diff: false
+      no_log: true
+
+    - name: A plan - what an apply would change in the database
+      ansible.builtin.debug: {msg: "run db.sh up: {{ 'create the server' if not exists else 'add what is missing, keep the data' }}"}
+      when: ansible_check_mode and must_run_up
+      changed_when: true
+
+    - name: PostgreSQL runs, with both databases
+      ansible.builtin.command: ./db.sh up
+      args: {chdir: "{{ db_dir }}"}
+      environment: {DB_BIND: "{{ bind }}", DB_PORT: "{{ db_port }}"}
+      when: must_run_up
+      changed_when: true
+
+    - name: Read the passwords
+      ansible.builtin.command: {cmd: sh -s, stdin: "{{ look }}"}
+      register: final
+      changed_when: false
+      check_mode: false
+      no_log: true
+
+    - name: Both databases open with their passwords
+      ansible.builtin.assert:
+        that: (final.stdout | from_json).state.values() | unique | list == ['works']
+        fail_msg: "a database does not open with its password: {{ (final.stdout | from_json).state | to_json }}"
+        quiet: true
+      when: not ansible_check_mode
+
+    - name: Remember the addresses for the SaaS
+      ansible.builtin.set_fact:
+        database_urls: "{{ database_urls | default({}) | combine({item | upper ~ '_DATABASE_URL': url}) }}"
+      loop: [production, staging]
+      vars:
+        old: "{{ known[item | upper ~ '_DATABASE_URL'] }}"
+        tail: "{{ (final.stdout | from_json).passwords[item] ~ '@' ~ (private_ip if bind == '0.0.0.0' else bind) ~ ':' ~ db_port ~ '/notes_' ~ item }}"
+        # The URL in use stays as it is when it means the same.
+        url: "{{ old if old.endswith(tail) else ('postgresql://notes_' ~ item ~ ':' ~ tail) }}"
+      no_log: true

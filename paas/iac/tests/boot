@@ -1,0 +1,13 @@
+# First boot of the stand-in guest: the tenant's keys (as cloud-init does), then init.
+if [ ! -e /home/alpine/.ssh/authorized_keys ]; then
+  mkdir -p /home/alpine/.ssh /etc/docker
+  printf '%s\n' "$KEYS" >/home/alpine/.ssh/authorized_keys
+  chown -R alpine /home/alpine/.ssh && chmod 700 /home/alpine/.ssh
+  printf '%s\n' "$DAEMON_JSON" >/etc/docker/daemon.json
+fi
+rm -rf /run/openrc /run/docker* /run/containerd
+# cgroup v2: processes must leave the root group before Docker can use it (docker:dind does the same)
+mkdir -p /sys/fs/cgroup/init
+xargs -rn1 </sys/fs/cgroup/cgroup.procs >/sys/fs/cgroup/init/cgroup.procs 2>/dev/null || true
+sed -e 's/ / +/g' -e 's/^/+/' </sys/fs/cgroup/cgroup.controllers >/sys/fs/cgroup/cgroup.subtree_control 2>/dev/null || true
+exec /sbin/init
