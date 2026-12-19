@@ -26,7 +26,7 @@ It has no cable: "pulling" is switching off its Wi-Fi. Nothing that we need for 
 | 4 | Another browser | the SaaS as customer 2. Two tabs of one browser share one login |
 | 5 | Browser | GitHub: Actions. Second tab: the edit page of `saas/app/templates/login.html` |
 | 6 | Terminal `demo$` | the repository, `export PAAS_ENV_FILE=paas.env; P="python3 paas/paas.py --env-file paas.env"; SAAS=$($P url saas); SAAS=${SAAS%/}` |
-| 7 | Terminal `watch$` | `APP_URL=$SAAS evidence/watch.py -o evidence/paas/demo-watch.csv` running from minute 0 |
+| 7 | Terminal `watch$` | `APP_URL=$SAAS evidence/watch.py -o evidence/paas/demo-watch.csv` running from minute 0. It refuses a file that exists: after a rehearsal, delete `demo-watch.*` |
 | 8 | Terminal `loop$` | `ssh` to the hub laptop, or the hub laptop's own screen: `journalctl --user -fu paas-autoscale` |
 | 9 | The runbook, section 1, on paper | it must be readable when something is broken |
 
@@ -76,14 +76,16 @@ new commit. Let it run while part 3 starts, then delete the app: `$P delete fres
 ## 4. Elasticity (5 min)
 
 ```bash
-demo$ APP_URL=$SAAS EMAIL=<load customer> PASSWORD=<password> STAGES="20s:2:5 80s:12:5 20s:2:5" \
+demo$ APP_URL=$SAAS EMAIL=<load customer> PASSWORD=<password> STAGES="20s:2:5 80s:7:5 20s:2:5" \
         saas/scripts/loadtest.sh evidence/paas/demo-loadtest
 ```
 
-In window 8: requests per second per replica pass 10, replicas go up at once; a container host is added when there is no room. After 30 seconds of quiet they go down again. Say what limited us:
-the RAM of the spokes, so the number of container hosts. A new host takes minutes, so it may appear after the load has gone.
+35 requests per second give 4 replicas, on purpose: if the laptop is pulled meanwhile, 4 have room on the hub laptop, and 5 or more don't. The recovery would then stay `NOT complete`.
 
-**Fallback.** The graph of the test day, `evidence/paas/cluster-loadtest/scaling.svg`: open it in a tab beforehand.
+In window 8: requests per second per replica pass 10, replicas go up at once. After 30 seconds of quiet they go down again. A container host is only added when there is no room,
+at about 8 replicas: show that in the graph of the test day. Say what limited us: the RAM of the spokes, so the number of container hosts; and a new host takes minutes.
+
+**Fallback.** The same graph, `evidence/paas/cluster-loadtest/scaling.svg`: open it in a tab beforehand.
 
 ## 5. The laptop pull (5 min)
 
@@ -98,7 +100,7 @@ the RAM of the spokes, so the number of container hosts. A new host takes minute
 | What you see | Do |
 |---|---|
 | nothing happens for 60 seconds | `demo$ $P recover` |
-| `no container host has ... MB free` | `$P delete site`, `$P delete hello`; is the container host of `demo` still there? Then `$P recover` |
+| `no container host has ... MB free` | The SaaS answers, so there is no hurry. Is the container host of `demo` still there? Remove it, and it completes by itself. Otherwise `$P delete hello`, `$P delete site`, **and** delete the container `paas-journal` in the portal (tenant `paas`): runbook, section 1 |
 | `NOT complete: run it again` | read the line above it, then do that |
 | the URL answers, but without a database | `hub$ sudo ./cluster.sh hubctl vms`: is `notesdb` running? `hubctl vm start notesdb` |
 

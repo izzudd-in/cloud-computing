@@ -19,7 +19,7 @@ The thresholds are low on purpose: they make scaling visible with a load that ou
 | RAM for guests per spoke | 1465 MB | one container host (1024 MB) per spoke, and nothing else next to it |
 | Spokes | two on each laptop | four or five nodes for all tenants; the database VM takes one |
 | Room per container host | 768 MB | four replicas of 192 MB, less the routers |
-| Creating a container host | {{result: minutes | evidence/paas/cluster-loadtest.txt}} | a short peak is over before the host is ready. Replicas take seconds, hosts take minutes |
+| Creating a container host | {{result: minutes | evidence/paas/cluster-loadtest/loop.txt}} | a short peak is over before the host is ready. Replicas take seconds, hosts take minutes |
 | The hub | every request and every image download passes it | {{result: did its CPU or the Wi-Fi become the limit? | evidence/paas/cluster-loadtest.txt}} |
 
 The first real limit is the memory of the spokes, not the processor. A host in reserve would hide the long wait, but it would take one of our few nodes.
