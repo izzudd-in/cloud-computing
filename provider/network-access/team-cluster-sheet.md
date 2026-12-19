@@ -154,7 +154,7 @@ Part 2 then only changes two lines in the PaaS env file (`<hub>:8080`).
 1. Browser: `http://<hub>:36100/docs` and `http://<hub>:8080`, log in as `d1user`.
 2. In one go (bash, curl, ssh, python3):
    ```bash
-   LABPC=<hub> VDC_USER=d1user VDC_PASS='...' bash provider/network-access/scripts/d1-campus-check.sh
+   LABPC=<hub> VDC_USER=d1user VDC_PASS='...' bash provider/network-access/scripts/d1-campus-check.sh --keep
    ```
    8/8 PASS = D1 access proven; open the printed console URL in the browser and screenshot it
    (crop the address bar). Screenshots: practice shots 01–16.
@@ -181,7 +181,7 @@ can't download anything bigger than a few KB (see Known kit behaviours):
 ```bash
 sudo ./cluster.sh ssh hub 'ethtool -K eth0 gro off'
 ```
-Also re-check the jump-host rule (`nft list chain inet lab_fw output | grep geneve-outer`) and, if
+Also re-check the jump-host rule (`nft list chain inet lab_fw output | grep 'dport 6081'`) and, if
 the hub's address changed, run `paas apply -f paas/paas.yaml` (routers get the new address).
 
 Overnight: everyone may `sudo ./cluster.sh shutdown`; with `autostart on` everything comes back at
@@ -196,7 +196,7 @@ power on, hub first or last. Then run the check, and start guests that came back
 | `EDGE_ALLOW` covers only forwarded ports | 36100/8080 open to anyone who reaches the hub | ufw rule if needed (report: "a real provider puts a WAF/LB with TLS in front") |
 | kit copied as a normal user | jump host refuses every key | chown + chmod go-w before `build` (§1) |
 | AppArmor profile `wg` (recent Ubuntu) | `fopen: Permission denied`: `wg` can't read `state/wg/*.key` | `/etc/apparmor.d/local/wg` override (§1), on the hub and every spoke laptop |
-| **jump host → guests on other nodes** | `ssh -J t-<tenant>@<hub>:45222` reaches only guests on the hub; guests on spokes time out. The hub's jump firewall (`inet lab_fw output`: `meta skuid <tenant uid> ... reject`) also matches the **outer Geneve packets** (UDP 6081 to the spoke), because the kernel keeps the socket's uid on the encapsulated packet | own campus port (`ssh -p 460xx`) works for every guest. Workaround on the hub (applied 19/12, tested: spoke guests reachable through the jump host, other tenants still refused): `nft insert rule inet lab_fw output position <first skuid rule> ip daddr 10.20.0.0/16 udp dport 6081 accept`. **Lost whenever hubctl rewrites the ruleset** (tenant add/del, hub reboot): check `nft list chain inet lab_fw output | grep geneve-outer` and re-apply |
+| **jump host → guests on other nodes** | `ssh -J t-<tenant>@<hub>:45222` reaches only guests on the hub; guests on spokes time out. The hub's jump firewall (`inet lab_fw output`: `meta skuid <tenant uid> ... reject`) also matches the **outer Geneve packets** (UDP 6081 to the spoke), because the kernel keeps the socket's uid on the encapsulated packet | own campus port (`ssh -p 460xx`) works for every guest. Workaround on the hub (applied 19/12, tested: spoke guests reachable through the jump host, other tenants still refused): `nft insert rule inet lab_fw output position <first skuid rule> ip daddr 10.20.0.0/16 udp dport 6081 accept`. **Lost whenever hubctl rewrites the ruleset** (tenant add/del, hub reboot): check `nft list chain inet lab_fw output | grep 'dport 6081'` and re-apply |
 | **GRO on the hub's `eth0`** (QEMU user-mode uplink) | VMs **on spokes** get stuck after the first ~8 KB of any download (Docker pulls: "TLS handshake timeout"); VMs on the hub node are fine. The hub merges incoming packets (GRO) and the big merged packets get lost on the way into the Geneve tunnel to the spoke | `cluster.sh ssh hub 'ethtool -K eth0 gro off'` (runtime; repeat after a hub restart). Proven: 60 MB in 4 s after, stalled at 8640 bytes before |
 | tenant VMs → cluster underlay (`10.20.x`) | refused (by design: tenants never reach the cluster's own network) | services inside the tenant (the PaaS routers) reach the API on the hub's **campus** address |
 | container service `exec` | only one-word commands work (`vdc-host`'s `need $# 3` check is reversed): `env` ok, `sh -c …` → "vdc-host: 3" | don't build on exec; the PaaS router configures itself instead |
