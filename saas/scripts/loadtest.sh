@@ -26,7 +26,8 @@ out="${1:-loadtest-$(date +%Y%m%d-%H%M%S)}"
 mkdir -p "$out"
 
 jar="$(mktemp)"
-trap 'rm -f "$jar"' EXIT
+seconds="$(mktemp)"
+trap 'rm -f "$jar" "$seconds"' EXIT
 csrf="$(curl -sf -c "$jar" "$APP_URL/login" | sed -n 's/.*name="csrf" value="\([^"]*\)".*/\1/p')"
 curl -sf -o /dev/null -b "$jar" -c "$jar" "$APP_URL/login" --data-urlencode "csrf=$csrf" \
   --data-urlencode "email=$EMAIL" --data-urlencode "password=$PASSWORD" \
@@ -45,12 +46,13 @@ for stage in ${STAGES:-30s:2:5 60s:20:5 60s:50:5 60s:2:5}; do
     "$APP_URL/notes" >"$out/stage-$number.csv"
   echo "$number,$workers,$rate,$start,$(date +%s.%N)" >>"$out/stages.csv"
   # Columns 7 and 8 are the status and the seconds since the start.
-  awk -F, -v start="$start" 'NR > 1 {
-      second = int(start + $8); total[second]++; if ($7 != 200) failed[second]++
-    } END { for (s in total) print s "," total[s] "," failed[s] + 0 }' \
-    "$out/stage-$number.csv" | sort -n >>"$out/timeline.csv"
+  awk -F, -v start="$start" 'NR > 1 { print int(start + $8) "," ($7 != 200) }' \
+    "$out/stage-$number.csv" >>"$seconds"
 done
 
+# Stages can meet within one second, so the totals are made over all of them.
+awk -F, '{ total[$1]++; failed[$1] += $2 } END { for (s in total) print s "," total[s] "," failed[s] }' \
+  "$seconds" | sort -n >>"$out/timeline.csv"
 awk -F, 'NR > 1 { total += $2; failed += $3 }
   END { print total + 0 " responses, " failed + 0 " of them not 200" }' "$out/timeline.csv"
 echo "Results are in $out"
