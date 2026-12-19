@@ -1,0 +1,9 @@
+{
+  "laptops": {"1": "Argya (hub laptop)", "2": "Izzudin"},
+  "work": {
+    "d1test/*": {"1": 1},
+    "paas/notesdb": {"2": 1},
+    "paas/ctr-*": {"1": 0.5, "2": 0.5},
+    "*": {"1": 0.5, "2": 0.5}
+  }
+}

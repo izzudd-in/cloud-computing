@@ -1,76 +1,73 @@
-# Final project plan: Build a Cloud Provider on vdc-cluster
+# Plan: build a cloud provider on vdc-cluster
 
-**Demo:** 21/12/2026 (batch 1) or 22/12/2026 (batch 2), 08.00–11.00. Register the batch in the
-sheet. **Today is 19/12, so there are 2–3 days left.** Everyone uploads the report to myITS
-Classroom. Servers must be up *before* the session.
+**Demo:** 21/12/2026 (batch 1) or 22/12/2026 (batch 2), 08.00-11.00. Register the batch in the sheet. Both of us upload the report to
+myITS Classroom. Servers must be up before the session.
 
-## 0. Team and machines (fill in now)
+## 1. Team and roles
 
-| Role | Name | Laptop | Host ID | Spokes | Part 2 job |
-|---|---|---|---|---|---|
-| 1 DC operations | A | | | | PaaS router + scaling |
-| **2 Network and access** | **B (Argya)** | **hub host** (Wi-Fi, host 1): edge, API, portal run here | | | PaaS deploy API/CLI + CI/CD |
-| 3 Service catalog | C | | | | PaaS deploy API/CLI + CI/CD |
-| 4 Metering and billing | D | | | | Metering PaaS/SaaS |
-| 5 Capacity and placement | E | | | | SaaS app (notes) |
+We are two people; the assignment is written for five. So each of us takes several roles.
 
-Names are placeholders (A–E) until the real roster is known. Layout (decided 19/12): **everything over WireGuard**. Hub host = B's laptop (ID 1, campus Wi-Fi); A, C, D, E's laptops = spokes 2–5 joined by WireGuard; NETICS lab PCs = testing only (D1/demo campus PC). The Wi-Fi hub deviates from rule 5: ask the lecturer, document it. Commands: `provider/network-access/team-cluster-sheet.md`.
+| Person | Laptop | Host ID | Spokes | In git as |
+|---|---|---|---|---|
+| Argya | the hub laptop `<hub>`: hub VM, cloud API, portal, edge. Never unplugged | 1 | hv101, planned hv102 | `hennesseezz`; "B" in the team log |
+| Izzudin | `<laptop-2>`: the laptop that is pulled in the demo | 2 | hv201, hv202 | `halloizzudd`, `izzudd-in`; "teammate (host 2)" in the team log |
 
-**SaaS (decided 19/12): a multi-tenant notes app** (sign-up per customer, notes kept apart per customer), deployed through our PaaS.
+**Proposal. Change it together, and then delete the word "Proposal".** It follows who did the work so far, according to the git history and the team log.
 
-Part 2 assignment is a suggestion: Role 2 and Role 3 already know the API, the ports and the
-portal, which is what the deploy CLI needs. Change freely.
+| Role in the assignment | Proposed owner | Because, so far |
+|---|---|---|
+| 1 Data center operations | Argya; Izzudin for `<laptop-2>` | installed the hub, made the WireGuard bundle, keeps the cluster running |
+| 2 Network and access | Argya | edge, jump host, D1 evidence, address masking |
+| 3 Service catalog | Izzudin | wrote the catalog. Argya confirms the values on the running cluster |
+| 4 Metering and billing | Izzudin | wrote the metrics for the PaaS and the SaaS. Argya runs the meter on the hub laptop |
+| 5 Capacity and placement | Argya | quotas, scheduler and spokes are provider settings on the hub. The runbook was written by Izzudin |
+| PaaS deploy API/CLI | Argya | first version of `paas.py`, with router and rolling update |
+| PaaS router and scaling | Izzudin | second version: standby router, recovery, spreading, scaling loop |
+| SaaS application | Izzudin | the notes app, its database script and its pipeline |
+| Metering for PaaS and SaaS | Izzudin | see role 4 |
+| Pipelines and rebuild (`paas/iac`, `ci/`) | Argya, with Izzudin | first version by Argya, the current one from the preparation on 19/12 |
 
-**Hub host:** B's laptop on campus Wi-Fi, all spokes by WireGuard (no wired machine available; lab PCs are for testing only). It
-must be reachable from other campus PCs on 36100/8080/45xxx–47xxx. Role 2 tests that first.
+With this split Izzudin has more of Part 2, and Argya more of Part 1. Two things need the *other* person, or they prove nothing:
+Argya follows the runbook, and the acceptance test is done by whoever did not write the catalog's values.
 
-## 1. Repo layout (required by the brief)
+## 2. What differs from the assignment
 
-```
-provider/            cluster.conf (our copy), catalog, meter config, scheduler choice,
-                     runbook, team-log.md, network-access/ (Role 2)
-paas/                PaaS code, IaC (Ansible / vdc.py), pipeline file, README
-saas/                the app, deploy script for our PaaS, pipeline file
-evidence/            screenshots, command output, load-test data, graphs (per role)
-report.pdf
-```
+| Assignment | We | Consequence |
+|---|---|---|
+| The hub on one fixed, wired machine | a laptop on campus Wi-Fi | its address can change, and it is the largest single point of failure |
+| Laptops joined by a switch | WireGuard over the campus Wi-Fi | encrypted, but slower, and it depends on the hub's address |
+| Five people, five laptops | two people, two laptops | one spoke laptop. When it is pulled, everything has to fit on the hub laptop |
 
-The kit (`cloud2023/vdc-cluster`, `vdc-portal`, `vdc-containers`, `iac-lab`) is used **as is**
-and is not copied in here.
+The report says this openly. Nobody has approved it, so don't write that.
 
-## 2. Schedule (compressed)
+## 3. Where things are
 
-| When | Phase | Lead | Done when |
-|---|---|---|---|
-| **19/12 evening** | Homework: every laptop passes the checklist (`setup/install-host-packages.sh`), roles fixed, hub chosen, Role 2 reachability test from a campus PC | all | checklist output sent to lecturer |
-| **20/12 morning** | P1 data center: `init`, `build`, `up` on hub; laptops join (`host export` / `host init` / `net-up` / `mtu-check` / `spoke add`) | 1 | `hubctl nodes` all Ready, test guest on each laptop |
-| **20/12 midday** | P2 access: cloud API, portal, `edge up`, `EDGE_ALLOW` | **2**, 3 | **D1**: from a campus PC: `/docs`, portal, tenant login, VM, SSH via guest port |
-| 20/12 afternoon | P3 catalog + vdc-containers + `--addon containers=` | 3 | tenant runs nginx from portal, reaches it on a campus port |
-| 20/12 afternoon | P4 prices, `vdc_meter.py --check`/loop, scheduler policy, `--max-hosts`, scale-down procedure, runbook | 4, 5 | meter report, invoice |
-| 20/12 evening | P5 acceptance test (one member as customer) | all | **D2** passed with nobody touching the tenant |
-| 20–21/12 | P6 PaaS (deploy/scale/logs/env/delete/list, nginx router, spread replicas, Ansible rebuild, runner + infra pipeline) | Part 2 owners | **D3** |
-| 21/12 | P7 SaaS on PaaS, app pipeline, scaling loop, PaaS/SaaS metering, load test + graph | Part 2 owners | **D4** |
-| before demo | P8 rehearse 30-min demo incl. laptop pull; P9 report (≤15 pages) | all | **D5** |
+| Folder | Content |
+|---|---|
+| `provider/` | `cluster.conf`, [catalog](provider/service-catalog.md), [metering](provider/metering/README.md), [scheduler choice](provider/scheduler.md), [runbook](provider/runbook.md), [team log](provider/team-log.md), [contribution ledger](provider/ledger/ledger.py), [addresses and access](provider/network-access/address-plan.md) |
+| `paas/` | [the PaaS](paas/README.md), and in [`paas/iac`](paas/iac/README.md) the rebuild from an empty tenant |
+| `saas/` | [the notes app](saas/README.md), its deploy script and database |
+| `ci/` | [both pipelines](ci/README.md), the runner, the secrets |
+| `evidence/` | output and screenshots. `local-*` and `practice/` did **not** run on the team cluster |
+| `report/` | sources of `report.pdf`: `python3 report/build.py` |
 
-If we are batch 1 (21/12), Part 2 has to be minimal: get D1+D2 solid (50 % of the grade),
-then the smallest PaaS that satisfies D3.
+The kit (`rm77/cloud2023`) is used as it is and not copied in here.
 
-## 3. Role 2 work list (Argya)
+## 4. Schedule
 
-Details in [provider/network-access/ROLE2.md](provider/network-access/ROLE2.md).
+| When | What | Guide |
+|---|---|---|
+| 19/12 | D1 on the cluster except for the lab PC; first PaaS and SaaS on the cluster; recovery, scaling, metering and rebuild on simulations | [team log](provider/team-log.md) |
+| **20/12** | start the cluster, collect all evidence for D1 to D4, rehearse the laptop pull | [TESTING.md](TESTING.md) |
+| 20/12 evening | fill in the report, write the individual pages, one full rehearsal | [DEMO.md](DEMO.md) |
+| 21 or 22/12 | demo | [DEMO.md](DEMO.md) |
 
-- [ ] My laptop: free 20 GB disk, USB-Ethernet adapter, run `setup/install-host-packages.sh`
-- [ ] Reachability test of the hub host from another campus PC (Wi-Fi isolation, firewall)
-- [ ] Pick `EDGE_ALLOW` ranges; set `GUEST_SSH_PASSWORD=no`; `update`; log it
-- [ ] With Role 3: `cloud install/start`, portal with `--public-api`
-- [ ] `edge up`, `autostart on`; `edge-evidence.sh`
-- [ ] `d1-campus-check.sh` passes from a campus PC outside the cluster → **D1**
-- [ ] Optional ufw rule for 36100/8080; negative test from outside `EDGE_ALLOW`
-- [ ] Laptop-pull checklist for the edge; agree router port strategy with PaaS router owner
-- [ ] Part 2: deploy CLI (`deploy/scale/logs/env/delete/list`) using the container service API and `POST /tenant/ports` for the campus URL
-- [ ] Report: broad-network-access row, trust model & SPOF input, my individual page
+## 5. State of the deliverables on 19/12
 
-## 4. Team log
-
-Every change to the cluster goes in [provider/team-log.md](provider/team-log.md):
-`date | who | command | why`. It is an appendix of the report.
+| | Done | Open |
+|---|---|---|
+| D1 | both laptops joined; docs, portal, VM and SSH from a phone on campus Wi-Fi | the same from a campus PC |
+| D2 | catalog, runbook, meter config | acceptance test, meter report, runbook followed by someone else |
+| D3 | first version on the cluster, rebuilt from an empty tenant; new version on a simulation | the new version on the cluster |
+| D4 | SaaS with its database on the cluster; scaling and metering on a simulation | two customers, load-test graph, three levels, both pipeline runs |
+| D5 | recovery on a simulation; report without results | laptop pull on the cluster, results in the report, individual pages |
