@@ -8,7 +8,7 @@
 
 The thresholds are low on purpose: they make scaling visible with a load that our laptops can produce. They don't say what one replica can handle.
 
-{{figure: evidence/paas/cluster-loadtest/scaling.svg | Load test on our cluster: requests per second, replicas and container hosts over the same time. | evidence/paas/local-saas-loadtest/scaling.svg | The same test on one laptop with a simulated cluster: 13,800 answers, none with an error, 2 to 8 replicas, 2 to 3 container hosts.}}
+{{figure: evidence/paas/cluster-loadtest/scaling.svg | Load test on our cluster: requests per second, replicas and container hosts over the same time. | evidence/paas/local-saas/load/scaling.svg | The same test on one laptop with a simulated cluster: 13,328 answers, none with an error, 2 to 8 replicas, 2 to 3 container hosts. A new host took 30 seconds there; on our cluster it takes minutes.}}
 
 **What we saw.** {{write: Izzudin | Three or four sentences from the graph and loop.txt: at which rate it scaled, how long a new replica and a new container host took, whether a request failed, and how long it took to go down again}}
 

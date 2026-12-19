@@ -41,7 +41,7 @@ save() { mkdir -p "$(dirname "$1")"; python3 ci/clean.py | tee "$1"; }      # us
 | # | Who | Do | Must be true afterwards |
 |---|---|---|---|
 | 0.1 | Izzudin | On GitHub, **while no runner is registered**: merge the PaaS pull request (`paas-recovery-scaling`), then the one of `cluster-prep` | both are in `main` |
-| 0.2 | Izzudin | Cancel every waiting run. One of them, from an earlier merge, would change the tenant as soon as a runner exists: [`ci/README.md`, "Merge first, then the runner"](ci/README.md#merge-first-then-the-runner), step 2 | `gh run list -R izzudd-in/cloud-computing --limit 10` shows nothing `queued` |
+| 0.2 | Izzudin | Cancel every waiting run. One of them, from an earlier merge, would change the tenant as soon as a runner exists: [`ci/README.md`, "Merge first, then the runner"](ci/README.md#merge-first-then-the-runner), step 2 | `gh run list -R izzudd-in/cloud-computing --limit 10` shows nothing `queued` or `pending` |
 | 0.3 | Izzudin | GitHub > Settings > Actions > General > *Require approval for all external contributors* | saved |
 | 0.4 | Argya | `repo$ git switch main && git pull` | `ls TESTING.md paas/iac` works |
 | 0.5 | Argya | Find: the provider password (`hub$ sudo ./cluster.sh cloud admin`), the login of tenant `paas`, the login of `d1user`, and the private SSH key that opened `notesdb` on 19/12 | all four are at hand. Give Izzudin the `paas` login in person |
@@ -109,7 +109,7 @@ Never tested so far: whether a lab PC reaches the hub at all. If it doesn't, we 
 ## 3. The new PaaS and the rebuild 🔴
 
 The tenant still runs the first version. This replaces its routers (about 3 seconds without answer per app), adopts `notesdb`, and adds
-`saas-staging`. It ran only on a [simulation](evidence/paas) so far, so this is the first real test of [`paas/iac`](paas/iac/README.md).
+`saas-staging`. It ran only on a [simulation](evidence/iac/README.md) so far, so this is the first real test of [`paas/iac`](paas/iac/README.md).
 
 **On which machine?** A lab PC or `<laptop-2>`, not the hub laptop: campus ports don't answer there. Prepare it as in
 [`ci/README.md`, "The runner"](ci/README.md#the-runner-lab-pc), steps 1 and 2. Then, in the repository:
@@ -190,7 +190,7 @@ The part of the demo that goes wrong most easily. Do it now, not in the evening:
 
 | # | Who | Do | You should see | If not |
 |---|---|---|---|---|
-| 5.1 | Izzudin | Check 0.2 once more: no `queued` run. Then all of [`ci/README.md`](ci/README.md): the pipeline's own login, the secrets, the runner | on Izzudin's laptop, in the repository: `ci/check-setup.sh github` → `complete` | No `sudo` on a lab PC: use `<laptop-2>` as the runner. It works until the laptop pull, which is the demo's last part |
+| 5.1 | Izzudin | Check 0.2 once more: no `queued` or `pending` run. Then all of [`ci/README.md`](ci/README.md): the pipeline's own login, the secrets, the runner | on Izzudin's laptop, in the repository: `ci/check-setup.sh github` → `complete` | No `sudo` on a lab PC: use `<laptop-2>` as the runner. It works until the laptop pull, which is the demo's last part |
 | 5.2 | Izzudin | `lab$ ci/check-setup.sh runner` | `complete` | it names the command that installs each missing tool |
 | 5.3 | Izzudin | Actions > paas > Run workflow > `plan` | green; in the summary `nothing to change` | *Queued* for more than a minute: the runner is offline |
 | 5.4 | Izzudin | the same with `apply` | the jobs `check` and `apply` green, with the step *Idempotence check* | |
@@ -239,7 +239,7 @@ lab$ APP_URL=$SAAS EMAIL=<load customer> PASSWORD=<password> PAAS_ENV_FILE=paas.
 ```
 
 **Evidence:** the folder `evidence/paas/cluster-loadtest/` (the script fills it), `evidence/saas/screens/customer-1.png`, `customer-2.png`, `customer-2-refused.png`.
-⚪ If the load test can't run: the [simulated graph](evidence/paas) exists, but D4 asks for one from our cluster.
+⚪ If the load test can't run: the [simulated graph](evidence/paas/README.md) exists, but D4 asks for one from our cluster.
 
 ## 8. Collect the evidence and stop
 

@@ -9,5 +9,5 @@
 | Measured service | VM-hours from the cloud, container vCPU-hours and tunnel-hours from the meter, invoices per tenant: {{file: evidence/provider/cluster-meter-report.txt | meter report}}, {{file: evidence/provider/screens/d2-invoice.png | invoice}} | App-hours, and requests counted at each router: {{file: evidence/provider/cluster-meter-report.txt | same report}} | Requests and notes per customer, counted in the app: {{file: evidence/provider/cluster-meter-report.txt | same report}}, [local check](repo:evidence/saas/local-usage.txt) (simulated) |
 
 **Do the three levels add up?** A request of a customer is counted twice, at the router (PaaS) and in the app (SaaS). The router's number must be the higher one: it also counts login pages, static files and requests
-without a login. In the {{file: evidence/paas/local-saas-loadtest/output.txt | simulated load test}} the generator got 13,800 answers; the SaaS counted 13,800 for that customer and the routers 13,806.
+without a login. In the [simulated load test](repo:evidence/paas/README.md) the load generator and the SaaS both counted 13,328 requests for that customer, and the routers 13,334: the difference is the sign-ups and the meter's own questions.
 On the cluster: {{result: requests sent, counted by routers, counted by the SaaS | evidence/provider/cluster-meter-report.txt}}.

@@ -22,6 +22,9 @@ The hub marks the nodes *NotReady* after about 30 seconds. The container service
 | Everything restored after | {{result: until "recovery complete" | evidence/paas/cluster-laptop-pull/loop.txt}} |
 | In the demo | {{result: the same numbers from the demo, if the report is handed in after it | evidence/paas/demo-watch.csv}} |
 
+**What we expected from the simulation** ([results](repo:evidence/paas/README.md)): with the router in use on the lost laptop, the last failed request came 14 to 20 seconds after the pull, and all replicas were
+back after about 110 seconds. With the router in use on the other laptop, no request failed at all. So the result depends on where the router happens to be, and one good run proves little.
+
 **What doesn't come back.** VMs of other tenants on that laptop are down until it returns; there is no live migration and no shared disk. When the laptop returns, its old container hosts start again although
 they have been replaced. They must be removed by hand ([runbook, section 2](repo:provider/runbook.md#2-the-laptop-comes-back)).
 

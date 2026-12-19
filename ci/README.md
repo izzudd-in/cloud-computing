@@ -142,5 +142,5 @@ visibility > Public, then re-run the job. This is needed once.
 ## Tested
 
 Every stage by hand against a stand-in of the cloud (`paas/iac/tests/run.sh pipeline`), with one run that fails because the tenant still differs after the
-apply: [`evidence/paas/local-iac-pipeline.txt`](../evidence/paas/local-iac-pipeline.txt). Not tested yet: GitHub itself, a
+apply: [`evidence/iac/local-pipeline.txt`](../evidence/iac/local-pipeline.txt). Not tested yet: GitHub itself, a
 real runner, and the comment on a real pull request.

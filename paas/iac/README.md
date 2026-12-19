@@ -83,5 +83,5 @@ KIT=/path/to/cloud2023 API_PYTHON=<python with the cloud API's packages> paas/ia
 
 `tests/standin.py` runs the kit's real cloud API, container service and portal on this machine. Only the hub
 is the kit's own test double, and every VM is an Alpine container with sshd and its own Docker. Output:
-[`evidence/paas/local-iac-*.txt`](../../evidence/paas). Not covered there, so test it first on the cluster: the real
+[`evidence/iac`](../../evidence/iac/README.md). Not covered there, so test it first on the cluster: the real
 Alpine image, the edge's SSH ports, the real scheduler, and an image pulled from GHCR.

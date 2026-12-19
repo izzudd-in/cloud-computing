@@ -19,7 +19,7 @@ td { border-bottom: .4pt solid #bbb; padding: 3pt 6pt 3pt 0; vertical-align: top
 tr { break-inside: avoid; } thead { display: table-header-group; }
 section + section { break-before: page; }
 section.run-on { break-before: auto; margin-top: 14pt; }
-figure { margin: 5pt 0 9pt; break-inside: avoid; } figure img { display: block; width: 100%; max-height: 105mm; object-fit: contain; object-position: left; }
+figure { margin: 5pt 0 9pt; break-inside: avoid; } figure img { display: block; width: 100%; max-height: 82mm; object-fit: contain; object-position: left; }
 figcaption { font-size: 8pt; color: #333; margin-top: 3pt; } .path { color: #666; }
 figure.simulated { border: 1pt dashed #a33; padding: 6pt; }
 svg.diagram { width: 100%; height: auto; display: block; margin: 4pt 0; }
