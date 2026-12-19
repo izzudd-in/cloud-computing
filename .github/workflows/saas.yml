@@ -1,0 +1,107 @@
+name: SaaS
+
+# Runs on our own machine, and this repository is public. Never add pull_request or
+# pull_request_target here: a stranger's fork could then run its code on that machine.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "saas/**"
+      - ".github/workflows/saas.yml"
+
+permissions:
+  contents: read
+  packages: write
+
+# One release at a time, and never stop halfway through a rolling update.
+concurrency:
+  group: saas-release
+  cancel-in-progress: false
+
+env:
+  IMAGE: ghcr.io/${{ github.repository }}/saas
+  # Name or path of the PaaS CLI on the runner.
+  PAAS_CLI: ${{ vars.PAAS_CLI }}
+
+jobs:
+  release:
+    runs-on: self-hosted
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: saas
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Lint and test
+        run: scripts/test.sh
+
+      - name: Build the image
+        run: docker build --target app --build-arg "GIT_SHA=$GITHUB_SHA" --tag "$IMAGE:$GITHUB_SHA" .
+
+      - name: Push the image
+        env:
+          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # A login of its own, so the token does not stay on the runner.
+          DOCKER_CONFIG="$(mktemp -d)"
+          export DOCKER_CONFIG
+          trap 'rm -rf "$DOCKER_CONFIG"' EXIT
+          echo "$REGISTRY_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          docker push "$IMAGE:$GITHUB_SHA"
+
+      - name: Deploy to staging
+        env:
+          APP_URL: ${{ secrets.STAGING_URL }}
+          DATABASE_URL: ${{ secrets.STAGING_DATABASE_URL }}
+          SECRET_KEY: ${{ secrets.STAGING_SECRET_KEY }}
+          USAGE_TOKEN: ${{ secrets.STAGING_USAGE_TOKEN }}
+          VDC_API: ${{ secrets.VDC_API }}
+          VDC_USER: ${{ secrets.VDC_USER }}
+          VDC_PASS: ${{ secrets.VDC_PASS }}
+        run: |
+          ./deploy.sh configure saas-staging
+          ./deploy.sh deploy saas-staging "$IMAGE:$GITHUB_SHA"
+
+      - name: Smoke-test staging
+        env:
+          APP_URL: ${{ secrets.STAGING_URL }}
+        run: ./deploy.sh smoke "$GITHUB_SHA"
+
+      - name: Remember the version in production
+        env:
+          APP_URL: ${{ secrets.PRODUCTION_URL }}
+        run: echo "PREVIOUS=$(./deploy.sh version || true)" | tee -a "$GITHUB_ENV"
+
+      - name: Deploy to production
+        id: deploy
+        env: &production
+          APP_URL: ${{ secrets.PRODUCTION_URL }}
+          DATABASE_URL: ${{ secrets.PRODUCTION_DATABASE_URL }}
+          SECRET_KEY: ${{ secrets.PRODUCTION_SECRET_KEY }}
+          USAGE_TOKEN: ${{ secrets.PRODUCTION_USAGE_TOKEN }}
+          VDC_API: ${{ secrets.VDC_API }}
+          VDC_USER: ${{ secrets.VDC_USER }}
+          VDC_PASS: ${{ secrets.VDC_PASS }}
+        run: |
+          ./deploy.sh configure saas
+          ./deploy.sh deploy saas "$IMAGE:$GITHUB_SHA"
+
+      - name: Smoke-test production
+        id: smoke
+        env:
+          APP_URL: ${{ secrets.PRODUCTION_URL }}
+        run: ./deploy.sh smoke "$GITHUB_SHA"
+
+      - name: Roll back production
+        if: failure() && (steps.deploy.outcome == 'failure' || steps.smoke.outcome == 'failure')
+        env: *production
+        run: |
+          if [ -z "$PREVIOUS" ]; then
+            echo "Production was not answering before this release, so there is no version to return to."
+            exit 1
+          fi
+          ./deploy.sh deploy saas "$IMAGE:$PREVIOUS"
+          ./deploy.sh smoke "$PREVIOUS"
