@@ -1,0 +1,33 @@
+# The desired state of everything above the provider, in one place. The PaaS apps are in ../paas.yaml.
+
+db_vm: {name: notesdb, flavor: medium, image: alpine}
+db_dir: /opt/notes-db                  # on the VM: db.sh, and its passwords in .secrets/
+hub_laptop: "1"                        # host ID of the hub's laptop: the database must be there
+
+# The SaaS apps on the PaaS. `target` picks the database and the prefix of the settings
+# (PRODUCTION_SECRET_KEY, ...). `replicas` counts only when the app is created.
+saas_apps:
+  - {app: saas, target: production, replicas: 2}
+  - {app: saas-staging, target: staging, replicas: 1}
+
+# Only for an app that doesn't exist yet. An app that runs keeps its version: releases belong to the
+# SaaS pipeline, and a rebuild must not undo one.
+saas_image: "{{ lookup('env', 'SAAS_IMAGE') }}"
+
+# Settings with a secret in them. Each is looked up in: the environment (the pipeline's secrets),
+# then the file of the same name in .secrets/, then the running app. Only if none has it, it is made.
+# The names are those of the repository's secrets, so that one set serves both pipelines.
+setting_names: [PRODUCTION_DATABASE_URL, PRODUCTION_SECRET_KEY, PRODUCTION_USAGE_TOKEN,
+                STAGING_DATABASE_URL, STAGING_SECRET_KEY, STAGING_USAGE_TOKEN]
+secrets_dir: "{{ lookup('env', 'VDC_SECRETS_DIR') or (playbook_dir ~ '/.secrets') }}"
+in_ci: "{{ (lookup('env', 'CI') | lower) in ['1', 'true'] }}"   # a runner: never make a secret there, it would be lost
+
+# The tenant, from the environment as for vdc.py and paas.py.
+vdc_api: "{{ lookup('env', 'VDC_API') | regex_replace('/$', '') }}"
+vdc_containers: "{{ lookup('env', 'VDC_CONTAINERS') | default(vdc_api ~ '/addon/containers', true) | regex_replace('/$', '') }}"
+ssh_key: "{{ lookup('env', 'VDC_SSH_KEY') or (lookup('env', 'HOME') ~ '/.ssh/id_ed25519') }}"
+ssh_direct: "{{ lookup('env', 'VDC_SSH_DIRECT') in ['1', 'yes', 'true'] }}"   # on the hub laptop: the VM's own address
+
+repo: "{{ playbook_dir }}/../.."
+paas_file: "{{ lookup('env', 'PAAS_FILE') or (repo ~ '/paas/paas.yaml') }}"
+paas_cli: "{{ ansible_playbook_python }} {{ repo }}/paas/paas.py"

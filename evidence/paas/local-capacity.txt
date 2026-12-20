@@ -1,0 +1,659 @@
+# Room after a laptop pull. SIMULATION on one laptop (20/12), not our cluster.
+# paas.py of 5e548af with paas/tests/sim.py: the kit's real container service and its real `spread` policy; container hosts are
+# containers and take 5 s (first run: 30 s) instead of minutes. Same nodes and VMs as on our cluster: notesdb on hv101, the first two
+# container hosts on hub and hv201 (put there by hand, as on 19/12), all others where `spread` puts them. d1vm (256 MB) is on hub in
+# runs 1 and 2, and left out in runs 3 and 4, because the simulation counts it in the quota of the tenant. The router in use was on laptop 1.
+# Raw output. Only this machine's name is replaced by <laptop-2>, and the lines of the simulated scheduler are kept as `sim:`.
+
+
+================ 1. without hv102, no load. The recovery can't complete; deleting hello and site alone doesn't help
+##### A-no-hv102-idle: hv102=False spare prepared=False load=0/s
+sim: ctr-paas-1 (1024 MB) -> hub
+sim: ctr-paas-2 (1024 MB) -> hv201
+$ paas apply -f /tmp/tmpejzl2w6i/paas.yaml   -> exit 0
+0 of at least 2 container hosts: creating a container host (takes minutes)
+  ctr-paas-1 is ready (laptop 1)
+1 of at least 2 container hosts: creating a container host (takes minutes)
+  ctr-paas-2 is ready (laptop 2)
+hello: create hello-router
+hello: create hello-1; create hello-2
+  hello-1 healthy
+  hello-2 healthy
+  hello-router-2: standby on ctr-paas-2 (laptop 2)
+site: create site-router
+site: create site-1
+  site-1 healthy
+  site-router-2: standby on ctr-paas-2 (laptop 2)
+  hello: http://127.0.0.1:47000/
+  site: http://127.0.0.1:47001/
+$ paas deploy saas paas-sim-app:1 --replicas 2   -> exit 0
+saas: create saas-router
+saas: create saas-1; create saas-2
+  saas-1 healthy
+  saas-2 healthy
+  saas-router-2: standby on ctr-paas-2 (laptop 2)
+  saas: http://127.0.0.1:47002/
+$ paas deploy saas-staging paas-sim-app:1   -> exit 0
+saas-staging: create saas-staging-router
+saas-staging: create saas-staging-1
+  saas-staging-1 healthy
+  saas-staging-router-2: standby on ctr-paas-2 (laptop 2)
+  saas-staging: http://127.0.0.1:47003/
+$ paas recover   -> exit 0
+nothing to recover: 2 container host(s) answer, 4 app(s) complete
+$ paas hosts   -> exit 0
+ctr-paas-1     laptop 1            ready             0 MB free  hello-router, hello-1, site-router, site-1, saas-router, saas-1, saas-staging-router, saas-staging-1
+ctr-paas-2     laptop 2            ready           256 MB free  hello-2, hello-router-2, site-router-2, saas-2, saas-router-2, saas-staging-router-2
+if laptop 2 is lost, 256 MB of containers have no room: `paas hosts add`, or it takes a new host then
+$ paas url saas   -> exit 0
+http://127.0.0.1:47002/
+05:46:31 PULL laptop 2
+sim: ctr-paas-2 (1024 MB) -> None
+sim: ctr-paas-3 (1024 MB) -> None
+sim: ctr-paas-2 (1024 MB) -> None
+sim: ctr-paas-3 (1024 MB) -> None
+sim: ctr-paas-2 (1024 MB) -> None
+sim: ctr-paas-3 (1024 MB) -> None
+sim: ctr-paas-2 (1024 MB) -> None
+sim: ctr-paas-3 (1024 MB) -> None
+sim: ctr-paas-2 (1024 MB) -> None
+sim: ctr-paas-3 (1024 MB) -> None
+sim: ctr-paas-2 (1024 MB) -> None
+sim: ctr-paas-3 (1024 MB) -> None
+measured: probe after the pull: 0 failed, last failure ended 0 s after it
+$ paas hosts   -> exit 0
+ctr-paas-1     laptop 1            ready             0 MB free  hello-router, hello-1, site-router, site-1, saas-router, saas-1, saas-staging-router, saas-staging-1
+any one spoke laptop can be lost: the rest has room for everything on it
+$ paas list   -> exit 0
+hello            nginx:alpine                                   replicas 1/1 running (from file)
+  http://127.0.0.1:47000/
+saas             paas-sim-app:1                                 replicas 1/1 running
+  http://127.0.0.1:47002/
+saas-staging     paas-sim-app:1                                 replicas 1/1 running
+  http://127.0.0.1:47003/
+site             nginx:alpine                                   replicas 1/1 running (from file)
+  http://127.0.0.1:47001/
+sim: ctr-paas-2 (1024 MB) -> None
+sim: ctr-paas-3 (1024 MB) -> None
+--- can we still work? scale saas 2, then deploy
+$ paas scale saas 2   -> exit 1
+[   0 s] restoring saas, hello
+[   0 s] saas: 1/2 replicas up
+[   0 s] hello: 1/2 replicas up
+[   0 s] not everything fits on the hosts that are left
+no container host has 192 MB free for saas-2: creating a container host (takes minutes)
+no container host has 64 MB free for hello-2: creating a container host (takes minutes)
+  paas: could not create a container host: paas: job host-create-0b9f9e5528c4 failed: job vm-create-27: no Ready node has 1024 MB RAM free (hubctl nodes)
+  paas: could not create a container host: paas: job host-create-2b7b4cc47514 failed: job vm-create-29: no Ready node has 1024 MB RAM free (hubctl nodes)
+paas: the recovery is not complete: see above, then run `paas recover`
+took 9 s
+--- way out: delete site and hello, then recover
+$ paas delete site   -> exit 0
+site: removed 1 replica(s) and its router
+$ paas delete hello   -> exit 0
+hello: removed 1 replica(s) and its router
+sim: ctr-paas-2 (1024 MB) -> None
+sim: ctr-paas-3 (1024 MB) -> None
+$ paas recover   -> exit 1
+[   7 s] hello: new router hello-router on ctr-paas-1, campus port 47000
+[   7 s] restoring saas, hello
+  saas-2 healthy
+[  10 s] saas: 2/2 replicas up
+[  10 s] not everything fits on the hosts that are left
+no container host has 64 MB free for hello-1: creating a container host (takes minutes)
+no container host has 64 MB free for hello-1: creating a container host (takes minutes)
+  paas: could not create a container host: paas: job host-create-81d9b21140a6 failed: job vm-create-31: no Ready node has 1024 MB RAM free (hubctl nodes)
+  paas: could not create a container host: paas: job host-create-36de7a05634e failed: job vm-create-33: no Ready node has 1024 MB RAM free (hubctl nodes)
+recovery NOT complete: run it again after 16 s
+$ paas hosts   -> exit 0
+ctr-paas-1     laptop 1            ready             0 MB free  saas-router, saas-1, saas-staging-router, saas-staging-1, hello-router, saas-2
+ctr-paas-2     laptop 2            deleting        768 MB free  (empty)
+ctr-paas-3     laptop ctr-paas-3   deleting        768 MB free  (empty)
+any one spoke laptop can be lost: the rest has room for everything on it
+sim: ctr-paas-2 (1024 MB) -> None
+sim: ctr-paas-3 (1024 MB) -> None
+--- loop
+05:46:11 scaling saas 2-8 (up 10/s, down 6/s per replica, hold 30 s); at least 2 host(s); /tmp/tmpejzl2w6i/s.csv
+05:46:48 not answering: ctr-paas-2
+05:46:49 recovery started
+not answering: ctr-paas-2
+[   0 s] lost: ctr-paas-2 (laptop 2) with hello-2, hello-router-2, saas-2, saas-router-2, saas-staging-router-2, site-router-2
+[  11 s] the lost hosts are out of use
+[  11 s] restoring saas, hello
+[  11 s] saas: 1/2 replicas up
+[  11 s] hello: 1/2 replicas up
+[  17 s] not everything fits on the hosts that are left
+no container host has 192 MB free for saas-2: creating a container host (takes minutes)
+no container host has 64 MB free for hello-2: creating a container host (takes minutes)
+  paas: could not create a container host: paas: job host-create-d8dfaf480b4c failed: job vm-create-3: no Ready node has 1024 MB RAM free (hubctl nodes)
+  paas: could not create a container host: paas: job host-create-1bb03c4e0d75 failed: job vm-create-5: no Ready node has 1024 MB RAM free (hubctl nodes)
+recovery NOT complete: run it again after 93 s
+05:48:22 recovery not complete after 93 s
+05:48:53 recovery started
+[   0 s] restoring saas, hello
+[   0 s] saas: 1/2 replicas up
+[   0 s] hello: 1/2 replicas up
+[   0 s] not everything fits on the hosts that are left
+no container host has 192 MB free for saas-2: creating a container host (takes minutes)
+no container host has 64 MB free for hello-2: creating a container host (takes minutes)
+  paas: could not create a container host: paas: job host-create-eba4bff9fbe7 failed: job vm-create-7: no Ready node has 1024 MB RAM free (hubctl nodes)
+  paas: could not create a container host: paas: job host-create-7f0b173a5e19 failed: job vm-create-9: no Ready node has 1024 MB RAM free (hubctl nodes)
+recovery NOT complete: run it again after 6 s
+05:48:59 recovery not complete after 6 s
+05:49:25 recovery started
+[   0 s] restoring saas, hello
+[   0 s] saas: 1/2 replicas up
+[   0 s] hello: 1/2 replicas up
+[   0 s] not everything fits on the hosts that are left
+no container host has 192 MB free for saas-2: creating a container host (takes minutes)
+no container host has 64 MB free for hello-2: creating a container host (takes minutes)
+  paas: could not create a container host: paas: job host-create-2521d8db1bb1 failed: job vm-create-11: no Ready node has 1024 MB RAM free (hubctl nodes)
+  paas: could not create a container host: paas: job host-create-eda5e3a387b0 failed: job vm-create-13: no Ready node has 1024 MB RAM free (hubctl nodes)
+recovery NOT complete: run it again after 9 s
+05:49:34 recovery not complete after 9 s
+05:50:00 recovery started
+[   0 s] restoring saas, hello
+[   0 s] saas: 1/2 replicas up
+[   0 s] hello: 1/2 replicas up
+[   0 s] not everything fits on the hosts that are left
+no container host has 192 MB free for saas-2: creating a container host (takes minutes)
+no container host has 64 MB free for hello-2: creating a container host (takes minutes)
+  paas: could not create a container host: paas: job host-create-840f0e593c54 failed: job vm-create-15: no Ready node has 1024 MB RAM free (hubctl nodes)
+  paas: could not create a container host: paas: job host-create-d94636573c3d failed: job vm-create-17: no Ready node has 1024 MB RAM free (hubctl nodes)
+recovery NOT complete: run it again after 9 s
+05:50:09 recovery not complete after 9 s
+05:50:33 recovery started
+[   0 s] restoring saas, hello
+[   0 s] saas: 1/2 replicas up
+[   0 s] hello: 1/2 replicas up
+[   0 s] not everything fits on the hosts that are left
+no container host has 192 MB free for saas-2: creating a container host (takes minutes)
+no container host has 64 MB free for hello-2: creating a container host (takes minutes)
+  paas: could not create a container host: paas: job host-create-d2cb307397b6 failed: job vm-create-19: no Ready node has 1024 MB RAM free (hubctl nodes)
+  paas: could not create a container host: paas: job host-create-a75c7fc096be failed: job vm-create-21: no Ready node has 1024 MB RAM free (hubctl nodes)
+recovery NOT complete: run it again after 9 s
+05:50:42 recovery not complete after 9 s
+05:51:06 recovery started
+[   0 s] restoring saas, hello
+[   0 s] saas: 1/2 replicas up
+[   0 s] hello: 1/2 replicas up
+[   0 s] not everything fits on the hosts that are left
+no container host has 192 MB free for saas-2: creating a container host (takes minutes)
+no container host has 64 MB free for hello-2: creating a container host (takes minutes)
+  paas: could not create a container host: paas: job host-create-0fd4ce003c5c failed: job vm-create-23: no Ready node has 1024 MB RAM free (hubctl nodes)
+  paas: could not create a container host: paas: job host-create-5eb4026d9606 failed: job vm-create-25: no Ready node has 1024 MB RAM free (hubctl nodes)
+recovery NOT complete: run it again after 9 s
+05:51:15 recovery not complete after 9 s
+05:51:34 scale saas: waiting: paas: busy: 'scale saas' is running (<laptop-2>:905593)
+05:51:40 recovery started
+paas: waiting for 'scale saas' (<laptop-2>:905593)
+[   0 s] restoring hello
+[   0 s] saas: 2/2 replicas up
+[   0 s] not everything fits on the hosts that are left
+no container host has 64 MB free for hello-1: creating a container host (takes minutes)
+no container host has 64 MB free for hello-1: creating a container host (takes minutes)
+  paas: could not create a container host: paas: job host-create-146c1b5225cf failed: job vm-create-35: no Ready node has 1024 MB RAM free (hubctl nodes)
+  paas: could not create a container host: paas: job host-create-a7eff49bb7bb failed: job vm-create-37: no Ready node has 1024 MB RAM free (hubctl nodes)
+recovery NOT complete: run it again after 30 s
+05:52:10 recovery not complete after 30 s
+05:52:10 stopped
+
+05:46:11 saas replicas 2 hosts 2
+05:46:49 saas replicas 1 hosts 1
+05:51:55 saas replicas 2 hosts 1
+done
+
+
+================ 2. the same, but the container paas-journal is deleted as well
+##### E-portal: hv102=False spare prepared=False load=0/s
+sim: ctr-paas-1 (1024 MB) -> hub
+sim: ctr-paas-2 (1024 MB) -> hv201
+$ paas apply -f /tmp/tmpp85rig0f/paas.yaml   -> exit 0
+0 of at least 2 container hosts: creating a container host (takes minutes)
+  ctr-paas-1 is ready (laptop 1)
+1 of at least 2 container hosts: creating a container host (takes minutes)
+  ctr-paas-2 is ready (laptop 2)
+hello: create hello-router
+hello: create hello-1; create hello-2
+  hello-1 healthy
+  hello-2 healthy
+  hello-router-2: standby on ctr-paas-2 (laptop 2)
+site: create site-router
+site: create site-1
+  site-1 healthy
+  site-router-2: standby on ctr-paas-2 (laptop 2)
+  hello: http://127.0.0.1:47000/
+  site: http://127.0.0.1:47001/
+$ paas deploy saas paas-sim-app:1 --replicas 2   -> exit 0
+saas: create saas-router
+saas: create saas-1; create saas-2
+  saas-1 healthy
+  saas-2 healthy
+  saas-router-2: standby on ctr-paas-2 (laptop 2)
+  saas: http://127.0.0.1:47002/
+$ paas deploy saas-staging paas-sim-app:1   -> exit 0
+saas-staging: create saas-staging-router
+saas-staging: create saas-staging-1
+  saas-staging-1 healthy
+  saas-staging-router-2: standby on ctr-paas-2 (laptop 2)
+  saas-staging: http://127.0.0.1:47003/
+$ paas recover   -> exit 0
+nothing to recover: 2 container host(s) answer, 4 app(s) complete
+$ paas hosts   -> exit 0
+ctr-paas-1     laptop 1            ready             0 MB free  hello-router, hello-1, site-router, site-1, saas-router, saas-1, saas-staging-router, saas-staging-1
+ctr-paas-2     laptop 2            ready           256 MB free  hello-2, hello-router-2, site-router-2, saas-2, saas-router-2, saas-staging-router-2
+if laptop 2 is lost, 256 MB of containers have no room: `paas hosts add`, or it takes a new host then
+$ paas url saas   -> exit 0
+http://127.0.0.1:47002/
+05:59:13 PULL laptop 2
+sim: ctr-paas-2 (1024 MB) -> None
+sim: ctr-paas-3 (1024 MB) -> None
+measured: probe after the pull: 0 failed, last failure ended 0 s after it
+$ paas hosts   -> exit 0
+ctr-paas-1     laptop 1            ready             0 MB free  hello-router, hello-1, site-router, site-1, saas-router, saas-1, saas-staging-router, saas-staging-1
+any one spoke laptop can be lost: the rest has room for everything on it
+$ paas list   -> exit 0
+hello            nginx:alpine                                   replicas 1/1 running (from file)
+  http://127.0.0.1:47000/
+saas             paas-sim-app:1                                 replicas 1/1 running
+  http://127.0.0.1:47002/
+saas-staging     paas-sim-app:1                                 replicas 1/1 running
+  http://127.0.0.1:47003/
+site             nginx:alpine                                   replicas 1/1 running (from file)
+  http://127.0.0.1:47001/
+sim: ctr-paas-2 (1024 MB) -> None
+sim: ctr-paas-3 (1024 MB) -> None
+--- can we still work? scale saas 2, then deploy
+$ paas scale saas 2   -> exit 1
+[   0 s] restoring saas, hello
+[   0 s] saas: 1/2 replicas up
+[   0 s] hello: 1/2 replicas up
+[   0 s] not everything fits on the hosts that are left
+no container host has 192 MB free for saas-2: creating a container host (takes minutes)
+no container host has 64 MB free for hello-2: creating a container host (takes minutes)
+  paas: could not create a container host: paas: job host-create-cbd51adc180f failed: job vm-create-7: no Ready node has 1024 MB RAM free (hubctl nodes)
+  paas: could not create a container host: paas: job host-create-3e60fb54ad50 failed: job vm-create-9: no Ready node has 1024 MB RAM free (hubctl nodes)
+paas: the recovery is not complete: see above, then run `paas recover`
+sim: ctr-paas-2 (1024 MB) -> None
+sim: ctr-paas-3 (1024 MB) -> None
+took 9 s
+--- way out: delete site and hello, then recover
+$ paas delete site   -> exit 0
+paas: waiting for 'recover' (<laptop-2>:928088)
+site: removed 1 replica(s) and its router
+$ paas delete hello   -> exit 0
+hello: removed 1 replica(s) and its router
+DELETE paas-journal: {"job": "container-delete-7a5f17d43ee3", "status_url": "/addon/containers/jobs/container-delete-7a5f17d43ee3"}
+ 
+sim: ctr-paas-2 (1024 MB) -> None
+saas 2/2 after 4 s
+$ paas recover   -> exit 0
+nothing to recover: 1 container host(s) answer, 2 app(s) complete
+$ paas hosts   -> exit 0
+ctr-paas-1     laptop 1            ready            64 MB free  saas-router, saas-1, saas-staging-router, saas-staging-1, saas-2
+ctr-paas-2     laptop 2            creating        768 MB free  (empty)
+any one spoke laptop can be lost: the rest has room for everything on it
+$ paas list   -> exit 0
+saas             paas-sim-app:1                                 replicas 2/2 running
+  http://127.0.0.1:47002/
+saas-staging     paas-sim-app:1                                 replicas 1/1 running
+  http://127.0.0.1:47003/
+$ paas scale saas 2   -> exit 0
+paas: waiting for 'autoscale: hosts' (<laptop-2>:928088)
+saas: unchanged (2 replicas)
+--- loop
+05:58:53 scaling saas 2-8 (up 10/s, down 6/s per replica, hold 30 s); at least 2 host(s); /tmp/tmpp85rig0f/s.csv
+05:59:31 not answering: ctr-paas-2
+05:59:31 recovery started
+not answering: ctr-paas-2
+[   0 s] lost: ctr-paas-2 (laptop 2) with hello-2, hello-router-2, saas-2, saas-router-2, saas-staging-router-2, site-router-2
+[  11 s] the lost hosts are out of use
+[  11 s] restoring saas, hello
+[  11 s] saas: 1/2 replicas up
+[  11 s] hello: 1/2 replicas up
+[  17 s] not everything fits on the hosts that are left
+no container host has 192 MB free for saas-2: creating a container host (takes minutes)
+no container host has 64 MB free for hello-2: creating a container host (takes minutes)
+  paas: could not create a container host: paas: job host-create-888e0b2af8bd failed: job vm-create-3: no Ready node has 1024 MB RAM free (hubctl nodes)
+  paas: could not create a container host: paas: job host-create-35e6c12fa743 failed: job vm-create-5: no Ready node has 1024 MB RAM free (hubctl nodes)
+recovery NOT complete: run it again after 90 s
+06:01:02 recovery not complete after 90 s
+06:01:18 scale saas: waiting: paas: busy: 'scale saas' is running (<laptop-2>:934594)
+06:01:24 recovery started
+paas: waiting for 'scale saas' (<laptop-2>:934594)
+[   0 s] restoring saas, hello
+[   0 s] saas: 1/2 replicas up
+[   0 s] hello: 1/2 replicas up
+[   0 s] not everything fits on the hosts that are left
+no container host has 192 MB free for saas-2: creating a container host (takes minutes)
+no container host has 64 MB free for hello-2: creating a container host (takes minutes)
+  paas: could not create a container host: paas: job host-create-ea470be886a9 failed: job vm-create-11: no Ready node has 1024 MB RAM free (hubctl nodes)
+  paas: could not create a container host: paas: job host-create-d8b2d3174c94 failed: job vm-create-13: no Ready node has 1024 MB RAM free (hubctl nodes)
+recovery NOT complete: run it again after 11 s
+06:01:35 recovery not complete after 11 s
+06:01:41 scale saas: waiting: paas: busy: 'delete hello' is running (<laptop-2>:935815)
+06:01:44 saas: 1 -> 2 replicas at 2 requests/s
+  saas-2 healthy
+06:01:50 1 of at least 2 container hosts: adding one
+hosts: min: creating a container host (takes minutes)
+06:01:54 paas: could not create a container host: paas: job host-create-9ffd9a7b9442 failed: job vm-create-15: no Ready node has 1024 MB RAM free (hubctl nodes)
+06:01:55 stopped
+
+05:58:53 saas replicas 2 hosts 2
+05:59:31 saas replicas 1 hosts 1
+06:01:45 saas replicas 2 hosts 1
+
+
+================ 3. with hv102 and a spare host (hosts add, hosts add, hosts prune), pulled during 60 requests/s
+##### C-hv102-load: hv102=True spare prepared=True load=60/s
+sim: ctr-paas-1 (1024 MB) -> hub
+sim: ctr-paas-2 (1024 MB) -> hv201
+$ paas apply -f /tmp/tmp5jpum5vz/paas.yaml   -> exit 0
+0 of at least 2 container hosts: creating a container host (takes minutes)
+  ctr-paas-1 is ready (laptop 1)
+1 of at least 2 container hosts: creating a container host (takes minutes)
+  ctr-paas-2 is ready (laptop 2)
+hello: create hello-router
+hello: create hello-1; create hello-2
+  hello-1 healthy
+  hello-2 healthy
+  hello-router-2: standby on ctr-paas-2 (laptop 2)
+site: create site-router
+site: create site-1
+  site-1 healthy
+  site-router-2: standby on ctr-paas-2 (laptop 2)
+  hello: http://127.0.0.1:47000/
+  site: http://127.0.0.1:47001/
+$ paas deploy saas paas-sim-app:1 --replicas 2   -> exit 0
+saas: create saas-router
+saas: create saas-1; create saas-2
+  saas-1 healthy
+  saas-2 healthy
+  saas-router-2: standby on ctr-paas-2 (laptop 2)
+  saas: http://127.0.0.1:47002/
+$ paas deploy saas-staging paas-sim-app:1   -> exit 0
+saas-staging: create saas-staging-router
+saas-staging: create saas-staging-1
+  saas-staging-1 healthy
+  saas-staging-router-2: standby on ctr-paas-2 (laptop 2)
+  saas-staging: http://127.0.0.1:47003/
+$ paas recover   -> exit 0
+nothing to recover: 2 container host(s) answer, 4 app(s) complete
+$ paas hosts   -> exit 0
+ctr-paas-1     laptop 1            ready             0 MB free  hello-router, hello-1, site-router, site-1, saas-router, saas-1, saas-staging-router, saas-staging-1
+ctr-paas-2     laptop 2            ready           256 MB free  hello-2, hello-router-2, site-router-2, saas-2, saas-router-2, saas-staging-router-2
+if laptop 2 is lost, 256 MB of containers have no room: `paas hosts add`, or it takes a new host then
+sim: ctr-paas-3 (1024 MB) -> hv202
+$ paas hosts add   -> exit 0
+asked for one more: creating a container host (takes minutes)
+  ctr-paas-3 is ready (laptop 2)
+ctr-paas-1     laptop 1            ready             0 MB free  hello-router, hello-1, site-router, site-1, saas-router, saas-1, saas-staging-router, saas-staging-1
+ctr-paas-2     laptop 2            ready           256 MB free  hello-2, hello-router-2, site-router-2, saas-2, saas-router-2, saas-staging-router-2
+ctr-paas-3     laptop 2            ready           768 MB free  (empty)
+if laptop 2 is lost, 256 MB of containers have no room: `paas hosts add`, or it takes a new host then
+sim: ctr-paas-4 (1024 MB) -> hv102
+$ paas hosts add   -> exit 0
+asked for one more: creating a container host (takes minutes)
+  ctr-paas-4 is ready (laptop 1)
+ctr-paas-1     laptop 1            ready             0 MB free  hello-router, hello-1, site-router, site-1, saas-router, saas-1, saas-staging-router, saas-staging-1
+ctr-paas-2     laptop 2            ready           256 MB free  hello-2, hello-router-2, site-router-2, saas-2, saas-router-2, saas-staging-router-2
+ctr-paas-3     laptop 2            ready           768 MB free  (empty)
+ctr-paas-4     laptop 1            ready           768 MB free  (empty)
+any one spoke laptop can be lost: the rest has room for everything on it
+$ paas hosts prune   -> exit 0
+ctr-paas-3: was empty, removed
+ctr-paas-1     laptop 1            ready             0 MB free  hello-router, hello-1, site-router, site-1, saas-router, saas-1, saas-staging-router, saas-staging-1
+ctr-paas-2     laptop 2            ready           256 MB free  hello-2, hello-router-2, site-router-2, saas-2, saas-router-2, saas-staging-router-2
+ctr-paas-4     laptop 1            ready           768 MB free  (empty)
+any one spoke laptop can be lost: the rest has room for everything on it
+$ paas recover   -> exit 0
+nothing to recover: 3 container host(s) answer, 4 app(s) complete
+$ paas hosts   -> exit 0
+ctr-paas-1     laptop 1            ready             0 MB free  hello-router, hello-1, site-router, site-1, saas-router, saas-1, saas-staging-router, saas-staging-1
+ctr-paas-2     laptop 2            ready           256 MB free  hello-2, hello-router-2, site-router-2, saas-2, saas-router-2, saas-staging-router-2
+ctr-paas-4     laptop 1            ready           768 MB free  (empty)
+any one spoke laptop can be lost: the rest has room for everything on it
+$ paas url saas   -> exit 0
+http://127.0.0.1:47002/
+$ paas hosts   -> exit 0
+ctr-paas-1     laptop 1            ready             0 MB free  hello-router, hello-1, site-router, site-1, saas-router, saas-1, saas-staging-router, saas-staging-1
+ctr-paas-2     laptop 2            ready            64 MB free  hello-2, hello-router-2, site-router-2, saas-2, saas-router-2, saas-staging-router-2, saas-4
+ctr-paas-4     laptop 1            ready           192 MB free  saas-3, saas-5, saas-6
+if laptop 2 is lost, 256 MB of containers have no room: `paas hosts add`, or it takes a new host then
+$ paas list   -> exit 0
+hello            nginx:alpine                                   replicas 2/2 running (from file)
+  http://127.0.0.1:47000/
+saas             paas-sim-app:1                                 replicas 6/6 running
+  http://127.0.0.1:47002/
+saas-staging     paas-sim-app:1                                 replicas 1/1 running
+  http://127.0.0.1:47003/
+site             nginx:alpine                                   replicas 1/1 running (from file)
+  http://127.0.0.1:47001/
+06:08:28 PULL laptop 2
+06:09:19 load stopped 3292 requests, 0 failed 
+sim: ctr-paas-2 (1024 MB) -> None
+sim: ctr-paas-3 (1024 MB) -> None
+measured: probe after the pull: 0 failed, last failure ended 0 s after it
+$ paas hosts   -> exit 0
+ctr-paas-1     laptop 1            ready             0 MB free  hello-router, hello-1, site-router, site-1, saas-router, saas-1, saas-staging-router, saas-staging-1
+ctr-paas-4     laptop 1            ready             0 MB free  saas-3, saas-5, saas-6, saas-2
+any one spoke laptop can be lost: the rest has room for everything on it
+$ paas list   -> exit 0
+hello            nginx:alpine                                   replicas 1/1 running (from file)
+  http://127.0.0.1:47000/
+saas             paas-sim-app:1                                 replicas 5/5 running
+  http://127.0.0.1:47002/
+saas-staging     paas-sim-app:1                                 replicas 1/1 running
+  http://127.0.0.1:47003/
+site             nginx:alpine                                   replicas 1/1 running (from file)
+  http://127.0.0.1:47001/
+sim: ctr-paas-2 (1024 MB) -> None
+sim: ctr-paas-3 (1024 MB) -> None
+--- can we still work? scale saas 2, then deploy
+$ paas scale saas 2   -> exit 1
+[   0 s] restoring saas, hello
+[   0 s] saas: 5/6 replicas up
+[   0 s] hello: 1/2 replicas up
+[   0 s] not everything fits on the hosts that are left
+no container host has 192 MB free for saas-4: creating a container host (takes minutes)
+no container host has 64 MB free for hello-2: creating a container host (takes minutes)
+  paas: could not create a container host: paas: job host-create-8aafe25cec8f failed: job vm-create-10: no Ready node has 1024 MB RAM free (hubctl nodes)
+  paas: could not create a container host: paas: job host-create-5fa338b74a26 failed: job vm-create-12: no Ready node has 1024 MB RAM free (hubctl nodes)
+paas: the recovery is not complete: see above, then run `paas recover`
+took 5 s
+--- way out: delete site and hello, then recover
+$ paas delete site   -> exit 0
+site: removed 1 replica(s) and its router
+sim: ctr-paas-2 (1024 MB) -> None
+$ paas delete hello   -> exit 0
+hello: removed 1 replica(s) and its router
+sim: ctr-paas-2 (1024 MB) -> None
+sim: ctr-paas-3 (1024 MB) -> None
+$ paas recover   -> exit 1
+[   7 s] hello: new router hello-router on ctr-paas-1, campus port 47000
+[   7 s] restoring saas, hello
+  saas-4 healthy
+[  11 s] saas: 6/6 replicas up
+[  11 s] not everything fits on the hosts that are left
+no container host has 64 MB free for hello-1: creating a container host (takes minutes)
+no container host has 64 MB free for hello-1: creating a container host (takes minutes)
+  paas: could not create a container host: paas: job host-create-e1c92fa4a517 failed: job vm-create-16: no Ready node has 1024 MB RAM free (hubctl nodes)
+  paas: could not create a container host: paas: job host-create-d2061f133531 failed: job vm-create-18: no Ready node has 1024 MB RAM free (hubctl nodes)
+recovery NOT complete: run it again after 20 s
+$ paas hosts   -> exit 0
+ctr-paas-1     laptop 1            ready             0 MB free  saas-router, saas-1, saas-staging-router, saas-staging-1, hello-router, saas-4
+ctr-paas-3     laptop 2            deleting        768 MB free  (empty)
+ctr-paas-4     laptop 1            ready             0 MB free  saas-3, saas-5, saas-6, saas-2
+any one spoke laptop can be lost: the rest has room for everything on it
+--- loop
+06:08:15 scaling saas 2-8 (up 10/s, down 6/s per replica, hold 30 s); at least 2 host(s); /tmp/tmp5jpum5vz/s.csv
+06:08:17 saas: 2 -> 6 replicas at 59 requests/s
+  saas-3 healthy
+  saas-4 healthy
+  saas-5 healthy
+  saas-6 healthy
+06:08:54 not answering: ctr-paas-2
+06:08:59 recovery started
+not answering: ctr-paas-2
+[   0 s] lost: ctr-paas-2 (laptop 2) with hello-2, hello-router-2, saas-2, saas-4, saas-router-2, saas-staging-router-2, site-router-2
+[  11 s] the lost hosts are out of use
+[  11 s] restoring saas, hello
+  saas-2 healthy
+[  15 s] saas: 5/6 replicas up
+[  15 s] hello: 1/2 replicas up
+[  21 s] not everything fits on the hosts that are left
+no container host has 192 MB free for saas-4: creating a container host (takes minutes)
+no container host has 64 MB free for hello-2: creating a container host (takes minutes)
+  paas: could not create a container host: paas: job host-create-81b7e80ae984 failed: job vm-create-6: no Ready node has 1024 MB RAM free (hubctl nodes)
+  paas: could not create a container host: paas: job host-create-a1e84e01e396 failed: job vm-create-8: no Ready node has 1024 MB RAM free (hubctl nodes)
+recovery NOT complete: run it again after 97 s
+06:10:36 recovery not complete after 97 s
+06:10:56 scale saas: waiting: paas: busy: 'scale saas' is running (<laptop-2>:975967)
+06:11:00 recovery started
+paas: waiting for 'delete site' (<laptop-2>:976400)
+[   0 s] restoring saas, hello
+[   0 s] saas: 5/6 replicas up
+[   0 s] hello: 1/2 replicas up
+[   0 s] not everything fits on the hosts that are left
+no container host has 192 MB free for saas-4: creating a container host (takes minutes)
+  paas: could not create a container host: paas: job host-create-4745c678c8e1 failed: job vm-create-14: no Ready node has 1024 MB RAM free (hubctl nodes)
+  paas: recover: another command took over (a recovery?): stopped, run it again
+recovery NOT complete: run it again after 7 s
+06:11:07 recovery not complete after 7 s
+06:11:27 stopped
+
+06:08:15 saas replicas 2 hosts 3
+06:08:19 saas replicas 3 hosts 3
+06:08:23 saas replicas 4 hosts 3
+06:08:25 saas replicas 6 hosts 3
+06:08:55 saas replicas 4 hosts 2
+06:10:25 saas replicas 5 hosts 2
+06:11:17 saas replicas 6 hosts 2
+
+
+================ 4. as 3, with the load of DEMO.md: 35 requests/s
+##### G-demo-load: hv102=True spare prepared=True load=35/s
+sim: ctr-paas-1 (1024 MB) -> hub
+sim: ctr-paas-2 (1024 MB) -> hv201
+$ paas apply -f /tmp/tmpqbis64pa/paas.yaml   -> exit 0
+0 of at least 2 container hosts: creating a container host (takes minutes)
+  ctr-paas-1 is ready (laptop 1)
+1 of at least 2 container hosts: creating a container host (takes minutes)
+  ctr-paas-2 is ready (laptop 2)
+hello: create hello-router
+hello: create hello-1; create hello-2
+  hello-1 healthy
+  hello-2 healthy
+  hello-router-2: standby on ctr-paas-2 (laptop 2)
+site: create site-router
+site: create site-1
+  site-1 healthy
+  site-router-2: standby on ctr-paas-2 (laptop 2)
+  hello: http://127.0.0.1:47000/
+  site: http://127.0.0.1:47001/
+$ paas deploy saas paas-sim-app:1 --replicas 2   -> exit 0
+saas: create saas-router
+saas: create saas-1; create saas-2
+  saas-1 healthy
+  saas-2 healthy
+  saas-router-2: standby on ctr-paas-2 (laptop 2)
+  saas: http://127.0.0.1:47002/
+$ paas deploy saas-staging paas-sim-app:1   -> exit 0
+saas-staging: create saas-staging-router
+saas-staging: create saas-staging-1
+  saas-staging-1 healthy
+  saas-staging-router-2: standby on ctr-paas-2 (laptop 2)
+  saas-staging: http://127.0.0.1:47003/
+$ paas recover   -> exit 0
+nothing to recover: 2 container host(s) answer, 4 app(s) complete
+$ paas hosts   -> exit 0
+ctr-paas-1     laptop 1            ready             0 MB free  hello-router, hello-1, site-router, site-1, saas-router, saas-1, saas-staging-router, saas-staging-1
+ctr-paas-2     laptop 2            ready           256 MB free  hello-2, hello-router-2, site-router-2, saas-2, saas-router-2, saas-staging-router-2
+if laptop 2 is lost, 256 MB of containers have no room: `paas hosts add`, or it takes a new host then
+sim: ctr-paas-3 (1024 MB) -> hv202
+$ paas hosts add   -> exit 0
+asked for one more: creating a container host (takes minutes)
+  ctr-paas-3 is ready (laptop 2)
+ctr-paas-1     laptop 1            ready             0 MB free  hello-router, hello-1, site-router, site-1, saas-router, saas-1, saas-staging-router, saas-staging-1
+ctr-paas-2     laptop 2            ready           256 MB free  hello-2, hello-router-2, site-router-2, saas-2, saas-router-2, saas-staging-router-2
+ctr-paas-3     laptop 2            ready           768 MB free  (empty)
+if laptop 2 is lost, 256 MB of containers have no room: `paas hosts add`, or it takes a new host then
+sim: ctr-paas-4 (1024 MB) -> hv102
+$ paas hosts add   -> exit 0
+asked for one more: creating a container host (takes minutes)
+  ctr-paas-4 is ready (laptop 1)
+ctr-paas-1     laptop 1            ready             0 MB free  hello-router, hello-1, site-router, site-1, saas-router, saas-1, saas-staging-router, saas-staging-1
+ctr-paas-2     laptop 2            ready           256 MB free  hello-2, hello-router-2, site-router-2, saas-2, saas-router-2, saas-staging-router-2
+ctr-paas-3     laptop 2            ready           768 MB free  (empty)
+ctr-paas-4     laptop 1            ready           768 MB free  (empty)
+any one spoke laptop can be lost: the rest has room for everything on it
+$ paas hosts prune   -> exit 0
+ctr-paas-3: was empty, removed
+ctr-paas-1     laptop 1            ready             0 MB free  hello-router, hello-1, site-router, site-1, saas-router, saas-1, saas-staging-router, saas-staging-1
+ctr-paas-2     laptop 2            ready           256 MB free  hello-2, hello-router-2, site-router-2, saas-2, saas-router-2, saas-staging-router-2
+ctr-paas-4     laptop 1            ready           768 MB free  (empty)
+any one spoke laptop can be lost: the rest has room for everything on it
+$ paas recover   -> exit 0
+nothing to recover: 3 container host(s) answer, 4 app(s) complete
+$ paas hosts   -> exit 0
+ctr-paas-1     laptop 1            ready             0 MB free  hello-router, hello-1, site-router, site-1, saas-router, saas-1, saas-staging-router, saas-staging-1
+ctr-paas-2     laptop 2            ready           256 MB free  hello-2, hello-router-2, site-router-2, saas-2, saas-router-2, saas-staging-router-2
+ctr-paas-4     laptop 1            ready           768 MB free  (empty)
+any one spoke laptop can be lost: the rest has room for everything on it
+$ paas url saas   -> exit 0
+http://127.0.0.1:47002/
+$ paas hosts   -> exit 0
+ctr-paas-1     laptop 1            ready             0 MB free  hello-router, hello-1, site-router, site-1, saas-router, saas-1, saas-staging-router, saas-staging-1
+ctr-paas-2     laptop 2            ready            64 MB free  hello-2, hello-router-2, site-router-2, saas-2, saas-router-2, saas-staging-router-2, saas-4
+ctr-paas-4     laptop 1            ready           576 MB free  saas-3
+any one spoke laptop can be lost: the rest has room for everything on it
+$ paas list   -> exit 0
+hello            nginx:alpine                                   replicas 2/2 running (from file)
+  http://127.0.0.1:47000/
+saas             paas-sim-app:1                                 replicas 4/4 running
+  http://127.0.0.1:47002/
+saas-staging     paas-sim-app:1                                 replicas 1/1 running
+  http://127.0.0.1:47003/
+site             nginx:alpine                                   replicas 1/1 running (from file)
+  http://127.0.0.1:47001/
+06:51:47 PULL laptop 2
+06:52:39 load stopped 1863 requests, 1 failed {'TimeoutError': 1}
+measured: probe after the pull: 0 failed, last failure ended 0 s after it
+$ paas hosts   -> exit 0
+ctr-paas-1     laptop 1            ready             0 MB free  hello-router, hello-1, site-router, site-1, saas-router, saas-1, saas-staging-router, saas-staging-1
+ctr-paas-4     laptop 1            ready           128 MB free  saas-3, saas-2, hello-2, saas-4
+any one spoke laptop can be lost: the rest has room for everything on it
+$ paas list   -> exit 0
+hello            nginx:alpine                                   replicas 2/2 running (from file)
+  http://127.0.0.1:47000/
+saas             paas-sim-app:1                                 replicas 4/4 running
+  http://127.0.0.1:47002/
+saas-staging     paas-sim-app:1                                 replicas 1/1 running
+  http://127.0.0.1:47003/
+site             nginx:alpine                                   replicas 1/1 running (from file)
+  http://127.0.0.1:47001/
+--- loop
+06:51:39 scaling saas 2-8 (up 10/s, down 6/s per replica, hold 30 s); at least 2 host(s); /tmp/tmpqbis64pa/s.csv
+06:51:41 saas: 2 -> 4 replicas at 36 requests/s
+  saas-3 healthy
+  saas-4 healthy
+06:52:06 not answering: ctr-paas-2
+06:52:07 recovery started
+not answering: ctr-paas-2
+[   0 s] lost: ctr-paas-2 (laptop 2) with hello-2, hello-router-2, saas-2, saas-4, saas-router-2, saas-staging-router-2, site-router-2
+[  11 s] the lost hosts are out of use
+[  11 s] restoring saas, hello
+  saas-2 healthy
+  hello-2 healthy
+  saas-4 healthy
+[  16 s] saas: 4/4 replicas up
+[  16 s] hello: 2/2 replicas up
+recovery complete after 92 s
+06:53:39 recovery complete after 92 s
+06:53:56 stopped
+
+06:51:39 saas replicas 2 hosts 3
+06:51:43 saas replicas 3 hosts 3
+06:51:45 saas replicas 4 hosts 3
+06:52:07 saas replicas 2 hosts 2
+06:53:31 saas replicas 4 hosts 2

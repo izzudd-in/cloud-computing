@@ -1,7 +1,7 @@
 # PaaS (Part 2): `paas`
 
 `paas.py` turns an image (or a git repository) into replicas behind one campus URL, through the
-vdc-cluster container service. Owners: Role 2 (B) and Role 3 (C); router scaling: Role 1 (A).
+vdc-cluster container service. Owners: see [PLAN.md](../PLAN.md#1-team-and-roles).
 Python 3 standard library only (PyYAML optional, for `paas.yaml`).
 
 ```bash
@@ -136,4 +136,8 @@ The first version, before the parts above:
   about 3 s of requests fail, once per app.
 - If both routers of an app are lost, its URL is down until a new one runs.
 - While a new container host is created, the container service creates nothing else for the tenant.
+- A recovery without enough room stays incomplete, and until it is complete nothing can be deployed or scaled. It wants back every replica
+  that ran at the moment of the loss, so a loss under high load needs the most room. An app that is deleted meanwhile comes back, unless
+  `paas-journal` is deleted too: [runbook, section 1](../provider/runbook.md#1-a-laptop-was-lost-recover).
+- After a loss, `paas hosts` says `any one spoke laptop can be lost` although replicas are still missing: it only looks at what runs now.
 - Requests between the last metering round and the loss of a router are not metered.

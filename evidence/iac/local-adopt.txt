@@ -1,0 +1,63 @@
+# SIMULATED, not our cluster: paas/iac/tests/run.sh adopt, on one laptop. 2026-12-19T22:52:39+07:00
+# The kit's real cloud API, container service and portal; the hub is the kit's test double, each VM a container. Local paths are shortened.
+
+== [22:46:18] stand-in cloud
+
+== [22:46:29] by hand, as on the real tenant: key, VM, Docker, db.sh, paas apply, deploy.sh
+PostgreSQL is ready. Next: ./db.sh urls <host>
+  site-router-2: standby on ctr-paas-1 (laptop 2)
+  hello: http://10.100.20.1:47000/
+  site: http://10.100.20.1:47001/
+[22:49:47] env saas DATABASE_URL=(hidden)
+[22:49:48] env saas SECRET_KEY=(hidden)
+[22:49:48] env saas USAGE_TOKEN=(hidden)
+[22:49:48] deploy saas saas:e0b28bf0417bb9a1010d3a95224268f9e04dece6
+saas: create saas-router
+saas: create saas-1
+  saas-1 healthy
+  saas-router-2: standby on ctr-paas-1 (laptop 2)
+  saas: http://10.100.20.1:47002/
+container 4feaf45563feecd2e4fe0d7c97541de65fb61f5324c8bd1aa6167c62db6d7bd9 started 2026-12-19T15:46:51.146805821Z
+volume created 2026-12-19T15:46:51Z
+notes_production password hash e60cf0a4b2fc9c2cf7476c1614689943
+notes_staging password hash a3d8a280a242c9430ea9811437ca40d2
+customers: 1
+notes: 1
+
+== [22:50:08] plan, with nothing known on this machine
+TASK [db.sh is on the VM]
+TASK [The folder for its passwords]
+TASK [db.sh has the passwords that are in use]
+TASK [A plan - what an apply would change in saas-staging]
+      "msg": "create saas-staging from 10.100.20.251:5000/saas:e0b28bf0417bb9a1010d3a95224268f9e04dece6"
+localhost                  : ok=26   changed=1    unreachable=0    failed=0    skipped=24   rescued=0    ignored=0   
+notesdb                    : ok=11   changed=3    unreachable=0    failed=0    skipped=9    rescued=0    ignored=0   
+plan: 4 step(s) to change
+
+== [22:50:34] apply: adopts them, and adds only saas-staging
+TASK [db.sh is on the VM]
+TASK [The folder for its passwords]
+TASK [db.sh has the passwords that are in use]
+TASK [saas-staging has its settings]
+TASK [saas-staging is deployed]
+localhost                  : ok=34   changed=2    unreachable=0    failed=0    skipped=16   rescued=0    ignored=0   
+notesdb                    : ok=13   changed=3    unreachable=0    failed=0    skipped=7    rescued=0    ignored=0   
+apply: 5 step(s) changed
+container 4feaf45563feecd2e4fe0d7c97541de65fb61f5324c8bd1aa6167c62db6d7bd9 started 2026-12-19T15:46:51.146805821Z
+volume created 2026-12-19T15:46:51Z
+notes_production password hash e60cf0a4b2fc9c2cf7476c1614689943
+notes_staging password hash a3d8a280a242c9430ea9811437ca40d2
+customers: 1
+notes: 1
+PASS  the same container, volume, password hashes and data as before
+PASS  the running SaaS replicas were not touched
+
+== [22:51:33] verify
+localhost                  : ok=28   changed=0    unreachable=0    failed=0    skipped=22   rescued=0    ignored=0   
+notesdb                    : ok=11   changed=0    unreachable=0    failed=0    skipped=9    rescued=0    ignored=0   
+localhost                  : ok=31   changed=0    unreachable=0    failed=0    skipped=19   rescued=0    ignored=0   
+notesdb                    : ok=13   changed=0    unreachable=0    failed=0    skipped=7    rescued=0    ignored=0   
+verify: a plan shows nothing left to do, and a second apply changed=0
+PASS  still the same
+
+== [22:52:35] done: adopt

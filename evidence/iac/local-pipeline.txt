@@ -1,0 +1,112 @@
+# SIMULATED, not our cluster: paas/iac/tests/run.sh pipeline, on one laptop. 2026-12-19T23:02:28+07:00
+# The kit's real cloud API, container service and portal; the hub is the kit's test double, each VM a container. Local paths are shortened.
+
+== [22:52:39] stand-in cloud
+
+== [22:52:47] the tenant, built by hand as ci/README.md says
+TASK [My key is in the tenant]
+TASK [The database VM exists]
+TASK [The VM may install from Alpine's community repository]
+TASK [Docker is installed, and what db.sh needs]
+TASK [Docker runs, now and after a reboot]
+TASK [db.sh is on the VM]
+TASK [The folder for its passwords]
+TASK [PostgreSQL runs, with both databases]
+TASK [The PaaS matches paas.yaml]
+TASK [saas has its settings]
+TASK [saas is deployed]
+TASK [saas has its first replicas]
+TASK [saas-staging has its settings]
+TASK [saas-staging is deployed]
+localhost                  : ok=41   changed=8    unreachable=0    failed=0    skipped=9    rescued=0    ignored=0   
+notesdb                    : ok=13   changed=6    unreachable=0    failed=0    skipped=7    rescued=0    ignored=0   
+apply: 14 step(s) changed
+
+== [22:57:37] check, and a plan for a pull request that changes one setting of the app hello
+$ ci/pipeline.sh check
+== Check
+9 Python files compile
+paas/paas.yaml: ok, 2 app(s): hello, site
+[WARNING]: No inventory was parsed, only implicit localhost is available
+[WARNING]: Could not match supplied host pattern, ignoring: database
+
+playbook: site.yml
+$ ci/pipeline.sh plan
+[A plan - what an apply would change in the PaaS]
+  changed: [localhost] => {
+      "msg": [
+          "hello: replace hello-1; replace hello-2",
+          "1 app(s) to change",
+          "not managed by this file (left alone): saas, saas-staging"
+      ]
+  }
+localhost                  : ok=30   changed=1    unreachable=0    failed=0    skipped=20   rescued=0    ignored=0   
+notesdb                    : ok=11   changed=0    unreachable=0    failed=0    skipped=9    rescued=0    ignored=0   
+plan: 1 step(s) to change
+
+== [22:58:06] the plan as a comment, on a stand-in for GitHub's API: the first time, then after another push
+POST /repos/team/repo/issues/7/comments: 682 characters, 1 comment(s) now
+the plan is on pull request #7
+PATCH /repos/team/repo/issues/comments/1: 682 characters, 1 comment(s) now
+the plan is on pull request #7
+
+== [22:58:07] the merge: apply, then the idempotence check
+$ ci/pipeline.sh apply
+[The PaaS matches paas.yaml]
+  changed: [localhost]
+localhost                  : ok=30   changed=1    unreachable=0    failed=0    skipped=20   rescued=0    ignored=0   
+notesdb                    : ok=13   changed=0    unreachable=0    failed=0    skipped=7    rescued=0    ignored=0   
+apply: 1 step(s) changed
+$ ci/pipeline.sh verify
+localhost                  : ok=29   changed=0    unreachable=0    failed=0    skipped=21   rescued=0    ignored=0   
+notesdb                    : ok=11   changed=0    unreachable=0    failed=0    skipped=9    rescued=0    ignored=0   
+localhost                  : ok=29   changed=0    unreachable=0    failed=0    skipped=21   rescued=0    ignored=0   
+notesdb                    : ok=13   changed=0    unreachable=0    failed=0    skipped=7    rescued=0    ignored=0   
+verify: a plan shows nothing left to do, and a second apply changed=0
+PASS  the tenant matches, and nothing is left to do
+
+== [22:59:43] someone removes a replica by hand; at night:
+hello: remove hello-3
+$ ci/pipeline.sh drift
+[A plan - what an apply would change in the PaaS]
+  changed: [localhost] => {
+      "msg": [
+          "hello: create hello-2",
+          "1 app(s) to change",
+          "not managed by this file (left alone): saas, saas-staging"
+      ]
+  }
+localhost                  : ok=30   changed=1    unreachable=0    failed=0    skipped=20   rescued=0    ignored=0   
+notesdb                    : ok=11   changed=0    unreachable=0    failed=0    skipped=9    rescued=0    ignored=0   
+plan: 1 step(s) to change
+::error::the tenant differs from main: Actions > paas > Run workflow > apply puts it back
+exit 2
+PASS  the drift check fails
+
+== [23:00:16] a merge that asks for more than the provider allows: 4 container hosts, the limit is 3
+$ ci/pipeline.sh apply
+[The PaaS matches paas.yaml]
+  changed: [localhost]
+localhost                  : ok=30   changed=1    unreachable=0    failed=0    skipped=20   rescued=0    ignored=0   
+notesdb                    : ok=13   changed=0    unreachable=0    failed=0    skipped=7    rescued=0    ignored=0   
+apply: 1 step(s) changed
+$ ci/pipeline.sh verify
+[A plan - what an apply would change in the PaaS]
+  changed: [localhost] => {
+      "msg": [
+          "hosts: 3 of at least 4: apply creates the rest if the provider allows it",
+          "no changes: the tenant matches the file",
+          "not managed by this file (left alone): saas, saas-staging"
+      ]
+  }
+localhost                  : ok=30   changed=1    unreachable=0    failed=0    skipped=20   rescued=0    ignored=0   
+notesdb                    : ok=11   changed=0    unreachable=0    failed=0    skipped=9    rescued=0    ignored=0   
+NOT idempotent: after the apply, a plan still has 1 step(s) to change
+::error::the tenant still differs after an apply: see the steps above
+exit 2
+PASS  the apply itself ended well, but the tenant still differs: the idempotence check fails the pipeline
+
+== [23:02:25] nothing secret in what the stages printed
+PASS  no setting of the SaaS and no hub address
+
+== [23:02:25] done: pipeline

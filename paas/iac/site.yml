@@ -1,0 +1,6 @@
+# site.yml - from an empty tenant to a working SaaS, and no change when it is already there.
+#   ./run.sh plan | apply | verify          (README.md)
+
+- import_playbook: vm.yml          # the SSH key and the database VM, on the hub's laptop
+- import_playbook: database.yml    # Docker and PostgreSQL in it, with ../../saas/database/db.sh
+- import_playbook: apps.yml        # the PaaS with ../paas.py, the SaaS with ../../saas/deploy.sh

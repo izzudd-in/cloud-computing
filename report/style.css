@@ -1,0 +1,31 @@
+@page { size: A4; margin: 19mm 18mm 18mm 18mm;
+  @bottom-center { content: counter(page); font: 8.5pt "Liberation Sans", Arial, sans-serif; color: #555; } }
+@page :first { @bottom-center { content: ""; } }
+* { box-sizing: border-box; }
+body { margin: 0; font: 10pt/1.4 "Liberation Serif", "Times New Roman", serif; color: #111; }
+h1, h2, h3, th, figcaption, .who { font-family: "Liberation Sans", Arial, sans-serif; }
+h1 { font-size: 15pt; line-height: 1.2; margin: 0 0 7pt; }
+h2 { font-size: 11pt; margin: 11pt 0 4pt; }
+h3 { font-size: 10pt; margin: 9pt 0 3pt; }
+h1, h2, h3 { break-after: avoid; }
+p { margin: 0 0 6pt; orphans: 3; widows: 3; }
+ul, ol { margin: 0 0 6pt; padding-left: 16pt; } li { margin-bottom: 2pt; } li p { margin-bottom: 2pt; }
+a { color: #14427a; text-decoration: none; }
+code { font: 8.4pt "Liberation Mono", monospace; overflow-wrap: anywhere; }
+pre { font: 8.2pt/1.35 "Liberation Mono", monospace; border-left: 2pt solid #bbb; padding: 2pt 0 2pt 8pt; margin: 0 0 7pt; white-space: pre-wrap; }
+table { border-collapse: collapse; width: 100%; margin: 3pt 0 9pt; font-size: 8.8pt; line-height: 1.32; }
+th { text-align: left; font-size: 8pt; border-bottom: 1pt solid #111; padding: 3pt 5pt 3pt 0; vertical-align: bottom; }
+td { border-bottom: .4pt solid #bbb; padding: 3pt 6pt 3pt 0; vertical-align: top; }
+tr { break-inside: avoid; } thead { display: table-header-group; }
+section + section { break-before: page; }
+section.run-on { break-before: auto; margin-top: 14pt; }
+figure { margin: 5pt 0 9pt; break-inside: avoid; } figure img { display: block; width: 100%; max-height: 82mm; object-fit: contain; object-position: left; }
+figcaption { font-size: 8pt; color: #333; margin-top: 3pt; } .path { color: #666; }
+figure.simulated { border: 1pt dashed #a33; padding: 6pt; }
+svg.diagram { width: 100%; height: auto; display: block; margin: 4pt 0; }
+.open { background: #fff1b8; border-bottom: 1pt solid #b58900; font-family: "Liberation Sans", Arial, sans-serif; font-size: 8pt; padding: 0 2pt; }
+.open.box { border: 1pt solid #b58900; padding: 8pt; margin: 4pt 0 9pt; }
+.title h1 { font-size: 20pt; margin: 8mm 0 3mm; } .title .who { font-size: 9.5pt; color: #333; margin-bottom: 8mm; }
+.characteristics table { font-size: 8pt; line-height: 1.28; } .characteristics td:first-child { font-weight: bold; width: 15%; }
+.appendix table { font-size: 7.4pt; line-height: 1.25; table-layout: fixed; } .appendix td { overflow-wrap: anywhere; }
+.appendix th:nth-child(1) { width: 11%; } .appendix th:nth-child(2) { width: 9%; } .appendix th:nth-child(3) { width: 42%; }

@@ -1,0 +1,184 @@
+# vm.yml - the tenant has our SSH key and the database VM. An existing VM is adopted, never replaced.
+
+- name: SSH key and database VM
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars_files: [vars.yml]
+  tasks:
+    - name: The login is set
+      ansible.builtin.assert:
+        that:
+          - vdc_api != ''
+          - lookup('env', 'VDC_USER') != ''
+          - lookup('env', 'VDC_PASS') != ''
+        fail_msg: set VDC_API (http://<hub>:8080), VDC_USER and VDC_PASS of the PaaS tenant
+        quiet: true
+
+    - name: Log in to the cloud API
+      ansible.builtin.uri:
+        url: "{{ vdc_api }}/auth/token"
+        method: POST
+        body_format: form-urlencoded
+        body: {username: "{{ lookup('env', 'VDC_USER') }}", password: "{{ lookup('env', 'VDC_PASS') }}"}
+      register: login
+      check_mode: false              # these only read, so they also run in a plan
+      no_log: true
+
+    - name: Remember the token
+      ansible.builtin.set_fact:
+        vdc_headers: {Authorization: "Bearer {{ login.json.access_token }}"}
+      no_log: true
+
+    # ---- what exists
+    - name: My SSH key
+      ansible.builtin.command: ssh-keygen -y -P '' -f {{ ssh_key | quote }}
+      register: my_public
+      changed_when: false
+      check_mode: false
+
+    - name: Its fingerprint
+      ansible.builtin.command: {cmd: ssh-keygen -lf -, stdin: "{{ my_public.stdout }}"}
+      register: my_print
+      changed_when: false
+      check_mode: false
+
+    - name: Keys, VMs and jobs of the tenant
+      ansible.builtin.uri: {url: "{{ vdc_api }}/tenant/{{ item }}", headers: "{{ vdc_headers }}", timeout: 60}
+      loop: [me, keys, "vms?state=true", "jobs?limit=500"]
+      register: have
+      check_mode: false
+
+    - name: Containers of the tenant
+      ansible.builtin.uri: {url: "{{ vdc_containers }}", headers: "{{ vdc_headers }}", timeout: 60}
+      register: have_containers
+      check_mode: false
+      no_log: true                   # their settings hold passwords
+
+    - name: Compare with what should exist
+      ansible.builtin.set_fact:
+        tenant: "{{ have.results[0].json }}"
+        key_missing: "{{ my_print.stdout.split()[1] not in (have.results[1].json | map(attribute='fingerprint')) }}"
+        vm: "{{ have.results[2].json | selectattr('name', 'equalto', db_vm.name) | first | default({}) }}"
+        jobs: "{{ have.results[3].json }}"
+
+    - name: Settings that exist already
+      ansible.builtin.set_fact:
+        known: "{{ known | default({}) | combine({item: value}) }}"
+      loop: "{{ setting_names }}"
+      vars:
+        target: "{{ item.split('_') | first | lower }}"
+        key: "{{ item.split('_')[1:] | join('_') }}"
+        file: "{{ secrets_dir }}/{{ item }}"
+        app: "{{ (saas_apps | selectattr('target', 'equalto', target) | first).app }}"
+        running: "{{ have_containers.json | selectattr('name', 'match', '^' ~ app ~ '-[0-9]+$') | map(attribute='env') | first | default({}) }}"
+        value: "{{ lookup('env', item) or (lookup('file', file) if file is file else '') or running[key] | default('') }}"
+      no_log: true
+
+    # ---- an existing VM is taken as it is, or the run stops
+    - name: The existing VM can be used
+      ansible.builtin.assert:
+        that: vm.status == 'active' and vm.flavor == db_vm.flavor and vm.image == db_vm.image
+        fail_msg: >-
+          {{ db_vm.name }} is {{ vm.status }}, {{ vm.flavor }}/{{ vm.image }}; expected active, {{ db_vm.flavor }}/{{ db_vm.image }}.
+          Nothing was changed. This playbook never replaces the database VM: look at it first, it may hold data.
+        quiet: true
+      when: vm != {}
+
+    # A tenant can't see where a VM runs, except in the result of its own vm.create job.
+    - name: It runs on the hub's laptop
+      ansible.builtin.include_tasks: tasks/where.yml
+      when: vm != {}
+
+    - name: A plan - what an apply would change here
+      ansible.builtin.debug:
+        msg: "{{ changes }}"
+      vars:
+        changes: "{{ (['add my SSH key to the tenant'] if key_missing else [])
+                     + (['create the VM ' ~ db_vm.name ~ ' (' ~ db_vm.flavor ~ ', ' ~ db_vm.image ~ '), then PostgreSQL in it'] if vm == {} else [])
+                     + (['start the VM ' ~ db_vm.name] if vm != {} and vm.state != 'running' else []) }}"
+      when: ansible_check_mode and changes | length > 0
+      changed_when: true
+
+    # ---- make it so
+    - name: My key is in the tenant
+      ansible.builtin.uri:
+        url: "{{ vdc_api }}/tenant/keys"
+        method: POST
+        headers: "{{ vdc_headers }}"
+        body_format: json
+        body: {key: "{{ my_public.stdout }}"}
+        status_code: 201
+      when: key_missing
+      changed_when: true
+
+    - name: The database VM exists
+      ansible.builtin.uri:
+        url: "{{ vdc_api }}/tenant/vms"
+        method: POST
+        headers: "{{ vdc_headers }}"
+        body_format: json
+        body: "{{ db_vm | combine(same_address) }}"
+        status_code: 202
+      vars:
+        # A rebuild asks for the address in the DATABASE_URL we have, so that the URL stays valid.
+        old: "{{ known.PRODUCTION_DATABASE_URL | regex_search('(?<=@)[0-9.]+(?=:)') | default('', true) }}"
+        same_address: "{{ {'ip': old} if old.startswith(tenant.subnet | regex_replace('[0-9]+/24$', '')) else {} }}"
+      when: vm == {}
+      changed_when: true
+      register: created
+
+    - name: The VM runs
+      ansible.builtin.uri:
+        url: "{{ vdc_api }}/tenant/vms/{{ db_vm.name }}/start"
+        method: POST
+        headers: "{{ vdc_headers }}"
+        status_code: 202
+      when: vm != {} and vm.state != 'running'
+      changed_when: true
+      register: started
+
+    - name: Wait for that job
+      ansible.builtin.uri: {url: "{{ vdc_api }}{{ item.json.status_url }}", headers: "{{ vdc_headers }}"}
+      loop: "{{ [created, started] | selectattr('json', 'defined') }}"
+      loop_control: {label: "{{ item.json.job }}"}
+      register: job
+      until: job.json.state in ['finished', 'failed', 'unknown']
+      retries: 120
+      delay: 5
+      failed_when: job.json.state | default('') != 'finished'
+
+    - name: The new VM runs on the hub's laptop
+      ansible.builtin.include_tasks: tasks/where.yml
+      vars:
+        jobs: "{{ job.results | map(attribute='json') }}"
+      when: created is changed
+
+    # ---- for the next play
+    - name: How to reach the VM
+      ansible.builtin.uri: {url: "{{ vdc_api }}/tenant/access", headers: "{{ vdc_headers }}", timeout: 60}
+      register: access
+      check_mode: false
+
+    - name: The VM is in the inventory
+      ansible.builtin.add_host:
+        name: "{{ db_vm.name }}"
+        groups: database
+        ansible_host: "{{ guest.ip if ssh_direct else (lookup('env', 'VDC_SSH_HOST') or access.json.jump_host) }}"
+        ansible_port: "{{ 22 if ssh_direct else guest.ssh_port }}"
+        ansible_user: "{{ guest.user }}"
+        ansible_ssh_private_key_file: "{{ ssh_key }}"
+        ansible_become_method: community.general.doas
+        ansible_python_interpreter: /usr/bin/python3
+        ansible_ssh_common_args: >-
+          -o IdentitiesOnly=yes -o ConnectTimeout=10 -o StrictHostKeyChecking=accept-new
+          -o UserKnownHostsFile={{ secrets_dir }}/known_hosts.{{ guest.ip }}
+        private_ip: "{{ guest.ip }}"
+        new_vm: "{{ created is changed }}"
+        known: "{{ known }}"
+      vars:
+        guest: "{{ access.json.guests | selectattr('name', 'equalto', db_vm.name) | first }}"
+      when: access.json.guests | selectattr('name', 'equalto', db_vm.name) | list | length > 0
+            and not (ansible_check_mode and vm.state | default('') != 'running')
+      changed_when: false
+      no_log: true

@@ -1,0 +1,21 @@
+# The database must be on the hub's laptop, the only one that is never unplugged. Needs `jobs`.
+- name: The node that its vm.create job reports
+  ansible.builtin.set_fact:
+    db_node: "{{ lookup('env', 'DB_VM_NODE') or (created_by.result | default({}, true)).node | default('') }}"
+  vars:       # newest first
+    created_by: "{{ jobs | selectattr('kind', 'equalto', 'vm.create') | selectattr('target', 'equalto', db_vm.name)
+                    | selectattr('state', 'equalto', 'finished') | first | default({}) }}"
+
+- name: The database VM is on the hub's laptop
+  ansible.builtin.assert:
+    that: db_laptop == hub_laptop
+    fail_msg: >-
+      {{ 'Cannot tell on which laptop ' ~ db_vm.name ~ ' is: no vm.create job of this tenant names it. Ask the provider
+      (hubctl vms, column NODE), then run again with DB_VM_NODE=<that node>.' if db_node == '' else
+      db_vm.name ~ ' is on ' ~ db_node ~ ', laptop ' ~ db_laptop ~ '. It must be on the hub laptop (hub or hv'
+      ~ hub_laptop ~ 'xx), the only one that is never unplugged. Nothing was installed or deleted. A tenant cannot choose the node:
+      ask the provider to make room on the hub laptop. If this VM is new and empty, delete it and run again;
+      if it holds data, make a backup first (saas/database/README.md).' }}
+    quiet: true
+  vars:
+    db_laptop: "{{ '1' if db_node == 'hub' else (db_node | regex_search('(?<=^hv)[0-9]+(?=[0-9][0-9]$)') | default('?', true)) }}"

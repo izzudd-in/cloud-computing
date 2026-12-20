@@ -1,0 +1,31 @@
+# SIMULATED, not our cluster: paas/iac/tests/run.sh refuse, on one laptop. 2026-12-19T22:46:12+07:00
+# The kit's real cloud API, container service and portal; the hub is the kit's test double, each VM a container. Local paths are shortened.
+
+== [22:45:04] stand-in cloud
+
+== [22:45:10] the scheduler puts the database VM on another laptop
+TASK [My key is in the tenant]
+TASK [The database VM exists]
+TASK [The database VM is on the hub's laptop]
+  [ERROR]: Task failed: Action failed: notesdb is on hv201, laptop 2. It must be on the hub laptop (hub or hv1xx), the only one that is never unplugged. Nothing was installed or deleted. A tenant cannot choose the node: ask the provider to make room on the hub laptop. If this VM is new and empty, delete it and run again; if it holds data, make a backup first (saas/database/README.md).
+  fatal: [localhost]: FAILED! => {"assertion": "db_laptop == hub_laptop", "changed": false, "evaluated_to": false, "msg": "notesdb is on hv201, laptop 2. It must be on the hub laptop (hub or hv1xx), the only one that is never unplugged. Nothing was installed or deleted. A tenant cannot choose the node: ask the provider to make room on the hub laptop. If this VM is new and empty, delete it and run again; if it holds data, make a backup first (saas/database/README.md)."}
+localhost                  : ok=14   changed=2    unreachable=0    failed=1    skipped=4    rescued=0    ignored=0   
+PASS  it stopped before installing anything
+
+== [22:45:18] a plan, now that the VM exists
+TASK [The database VM is on the hub's laptop]
+  [ERROR]: Task failed: Action failed: notesdb is on hv201, laptop 2. It must be on the hub laptop (hub or hv1xx), the only one that is never unplugged. Nothing was installed or deleted. A tenant cannot choose the node: ask the provider to make room on the hub laptop. If this VM is new and empty, delete it and run again; if it holds data, make a backup first (saas/database/README.md).
+  fatal: [localhost]: FAILED! => {"assertion": "db_laptop == hub_laptop", "changed": false, "evaluated_to": false, "msg": "notesdb is on hv201, laptop 2. It must be on the hub laptop (hub or hv1xx), the only one that is never unplugged. Nothing was installed or deleted. A tenant cannot choose the node: ask the provider to make room on the hub laptop. If this VM is new and empty, delete it and run again; if it holds data, make a backup first (saas/database/README.md)."}
+localhost                  : ok=12   changed=0    unreachable=0    failed=1    skipped=0    rescued=0    ignored=0   
+PASS  the plan stops too
+
+== [22:45:29] a database is there, its password files are not, and the password that we are given is wrong
+PostgreSQL is ready. Next: ./db.sh urls <host>
+TASK [We have the passwords of an existing database]
+  [ERROR]: Task failed: Action failed: There is a database on notesdb, but no password that opens it ({"production": "refused", "staging": "unknown"}). Nothing was changed. Put the DATABASE_URLs that the SaaS uses in <tmp>/secrets/PRODUCTION_DATABASE_URL and STAGING_DATABASE_URL (or the environment) and run again.
+  fatal: [notesdb]: FAILED! => {"assertion": "'refused' not in states", "changed": false, "evaluated_to": false, "msg": "There is a database on notesdb, but no password that opens it ({\"production\": \"refused\", \"staging\": \"unknown\"}). Nothing was changed. Put the DATABASE_URLs that the SaaS uses in <tmp>/secrets/PRODUCTION_DATABASE_URL and STAGING_DATABASE_URL (or the environment) and run again."}
+localhost                  : ok=15   changed=0    unreachable=0    failed=0    skipped=6    rescued=0    ignored=0   
+notesdb                    : ok=6    changed=0    unreachable=0    failed=1    skipped=3    rescued=0    ignored=0   
+PASS  it stopped, and changed nothing in the database
+
+== [22:46:10] done: refuse

@@ -34,8 +34,17 @@ paas$ $P recover
 
 Check: open the SaaS, log in, open a note. `$P hosts` shows what runs where.
 
-- `no container host has ... MB free` / `could not create a container host`: there is no room. Either free
-  room (`$P list`, then `$P delete <app that is not the SaaS>`), or add a spoke on the hub laptop (section 3), and run it again.
+- `no container host has ... MB free` / `could not create a container host`, and it stays `NOT complete`: there is no room.
+  The SaaS answers meanwhile, with fewer replicas. But until the recovery is complete, `deploy`, `scale` and both pipelines stop with
+  `the recovery is not complete`. Best: get room. Delete the container host of another tenant (section 6), bring the laptop back, or
+  add a spoke on the hub laptop (section 3); it then completes by itself. Otherwise give up the sample apps, in this order:
+
+  1. `$P delete hello`, then `$P delete site`. `another command took over`: run that one again.
+  2. Portal, as a user of `paas`, *Containers*: delete `paas-journal`. It is the list of what has to come back. **Without this step the
+     recovery creates the deleted app again** and stays incomplete.
+  3. After 30 seconds `$P recover` says `nothing to recover`. The loop brings the SaaS back to two replicas.
+
+  Don't run the infrastructure pipeline before the laptop is back: it would create `hello` and `site` again. (Tested on the simulation only.)
 - The database: `notesdb` must be on the hub laptop (`hub$ sudo ./cluster.sh hubctl vms`, node `hub` or
   `hv1xx`). Nothing can recover it from a laptop that left.
 - VMs of other tenants on that laptop stay down until it returns. Tell their owners.

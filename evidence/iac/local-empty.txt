@@ -1,0 +1,64 @@
+# SIMULATED, not our cluster: paas/iac/tests/run.sh empty, on one laptop. 2026-12-19T22:34:44+07:00
+# The kit's real cloud API, container service and portal; the hub is the kit's test double, each VM a container. Local paths are shortened.
+
+== [22:26:30] stand-in cloud
+
+== [22:26:38] plan of an empty tenant
+TASK [A plan - what an apply would change here]
+      "msg": [
+          "add my SSH key to the tenant",
+          "create the VM notesdb (medium, alpine), then PostgreSQL in it"
+      ]
+TASK [A plan - what an apply would change in the PaaS]
+      "msg": [
+          "hosts: 0 of at least 2: apply creates the rest if the provider allows it",
+          "hello: create hello-router; create hello-1; create hello-2",
+          "site: create site-router; create site-1",
+          "2 app(s) to change"
+      ]
+TASK [A plan - what an apply would change in saas]
+      "msg": "create saas from 10.100.20.251:5000/saas:e0b28bf0417bb9a1010d3a95224268f9e04dece6"
+TASK [A plan - what an apply would change in saas-staging]
+      "msg": "create saas-staging from 10.100.20.251:5000/saas:e0b28bf0417bb9a1010d3a95224268f9e04dece6"
+localhost                  : ok=21   changed=4    unreachable=0    failed=0    skipped=27   rescued=0    ignored=0   
+plan: 4 step(s) to change
+PASS  the plan made nothing
+
+== [22:26:49] apply from an empty tenant, with one command
+TASK [My key is in the tenant]
+TASK [The database VM exists]
+TASK [The VM may install from Alpine's community repository]
+TASK [Docker is installed, and what db.sh needs]
+TASK [Docker runs, now and after a reboot]
+TASK [db.sh is on the VM]
+TASK [The folder for its passwords]
+TASK [PostgreSQL runs, with both databases]
+TASK [The PaaS matches paas.yaml]
+TASK [saas has its settings]
+TASK [saas is deployed]
+TASK [saas has its first replicas]
+TASK [saas-staging has its settings]
+TASK [saas-staging is deployed]
+localhost                  : ok=41   changed=8    unreachable=0    failed=0    skipped=9    rescued=0    ignored=0   
+notesdb                    : ok=13   changed=6    unreachable=0    failed=0    skipped=7    rescued=0    ignored=0   
+apply: 14 step(s) changed
+took 334 s
+PASS  a customer signed up at the campus URL and stored a note
+
+== [22:32:24] verify: a plan with nothing left, then a second apply
+localhost                  : ok=28   changed=0    unreachable=0    failed=0    skipped=22   rescued=0    ignored=0   
+notesdb                    : ok=11   changed=0    unreachable=0    failed=0    skipped=9    rescued=0    ignored=0   
+localhost                  : ok=31   changed=0    unreachable=0    failed=0    skipped=19   rescued=0    ignored=0   
+notesdb                    : ok=13   changed=0    unreachable=0    failed=0    skipped=7    rescued=0    ignored=0   
+verify: a plan shows nothing left to do, and a second apply changed=0
+PASS  container, volume, passwords and data are the same
+
+== [22:33:37] a fresh checkout on a pipeline runner: no files, secrets only from the environment
+localhost                  : ok=29   changed=0    unreachable=0    failed=0    skipped=21   rescued=0    ignored=0   
+notesdb                    : ok=11   changed=0    unreachable=0    failed=0    skipped=9    rescued=0    ignored=0   
+localhost                  : ok=29   changed=0    unreachable=0    failed=0    skipped=21   rescued=0    ignored=0   
+notesdb                    : ok=13   changed=0    unreachable=0    failed=0    skipped=7    rescued=0    ignored=0   
+verify: a plan shows nothing left to do, and a second apply changed=0
+PASS  unchanged, and no secret was left on the runner
+
+== [22:34:41] done: empty
