@@ -1,35 +1,37 @@
 # Plan: build a cloud provider on vdc-cluster
 
-**Demo:** 21/12/2026 (batch 1) or 22/12/2026 (batch 2), 08.00-11.00. Register the batch in the sheet. Both of us upload the report to
+**Demo:** 21/12/2026 (batch 1) or 22/12/2026 (batch 2), 08.00-11.00. Register the batch in the sheet. Every member uploads the report to
 myITS Classroom. Servers must be up before the session.
 
 ## 1. Team and roles
 
-We are two people; the assignment is written for five. So each of us takes several roles.
+We are five. Only Argya and Izzudin can be on campus together, and the cluster needs its laptops on one network, so the cluster runs on their two laptops and they do the hands-on work and the demo at the keyboard. Every role still has one owner who answers for it at the demo.
 
-| Person | Laptop | Host ID | Spokes | In git as |
-|---|---|---|---|---|
-| Argya | the hub laptop `<hub>`: hub VM, cloud API, portal, edge. Never unplugged | 1 | hv101, planned hv102 | `hennesseezz`; "B" in the team log |
-| Izzudin | `<laptop-2>`: the laptop that is pulled in the demo | 2 | hv201, hv202 | `halloizzudd`, `izzudd-in`; "teammate (host 2)" in the team log |
-| Ryan Wiratara Prasetyo (5025231224) | own laptop, not a cluster host | - | - | Role 4: metering and billing |
+| Member | Role in Part 1 | Part 2 | Laptop in the cluster |
+|---|---|---|---|
+| A, Valdi | 1 Data center operations | PaaS router and scaling | none |
+| B, Argya | 2 Network and access | PaaS deploy API/CLI and CI/CD | the hub laptop `<hub>` (host 1): hub VM, cloud API, portal, edge; spokes hv101, planned hv102. Never unplugged |
+| C, Izzudin | 3 Service catalog | PaaS deploy API/CLI and CI/CD | `<laptop-2>` (host 2): spokes hv201, hv202. The laptop that is pulled in the demo |
+| D, Ryan Wiratara Prasetyo (Wepe), 5025231224 | 4 Metering and billing: prices, meter, usage reports, invoices and the audit log; presents them in the demo | Metering for PaaS and SaaS | none (own laptop) |
+| E, Ipang | 5 Capacity and placement | SaaS application (notes) | none |
 
-**Proposal. Change it together, and then delete the word "Proposal".** It follows who did the work so far, according to the git history and the team log.
+In git and the team log: Argya is `hennesseezz` and "B"; Izzudin is `halloizzudd` / `izzudd-in` and "teammate (host 2)"; Ryan is `wepeee`.
 
-| Role in the assignment | Proposed owner | Because, so far |
-|---|---|---|
-| 1 Data center operations | Argya; Izzudin for `<laptop-2>` | installed the hub, made the WireGuard bundle, keeps the cluster running |
-| 2 Network and access | Argya | edge, jump host, D1 evidence, address masking |
-| 3 Service catalog | Izzudin | wrote the catalog. Argya confirms the values on the running cluster |
-| 4 Metering and billing | **Ryan** | prices, meter, usage reports, invoices and the audit log; presents them in the demo. Izzudin wrote the metrics for the PaaS and the SaaS; Argya starts the meter on the hub laptop |
-| 5 Capacity and placement | Argya | quotas, scheduler and spokes are provider settings on the hub. The runbook was written by Izzudin |
-| PaaS deploy API/CLI | Argya | first version of `paas.py`, with router and rolling update |
-| PaaS router and scaling | Izzudin | second version: standby router, recovery, spreading, scaling loop |
-| SaaS application | Izzudin | the notes app, its database script and its pipeline |
-| Metering for PaaS and SaaS | Izzudin | see role 4 |
-| Pipelines and rebuild (`paas/iac`, `ci/`) | Argya, with Izzudin | first version by Argya, the current one from the preparation on 19/12 |
+**Who did the work so far** (git history and team log, 19-21/12), so each owner knows what to read before presenting:
 
-With this split Izzudin has more of Part 2, and Argya more of Part 1. Two things need the *other* person, or they prove nothing:
-Argya follows the runbook, and the acceptance test is done by whoever did not write the catalog's values.
+| Part | Built by |
+|---|---|
+| Hub, WireGuard bundle, edge, jump host, D1 evidence, address masking | Argya |
+| Service catalog, runbook, metering configuration | Izzudin |
+| First `paas.py` (router, rolling update) and its pipeline | Argya |
+| Second PaaS version: standby router, recovery, spreading, scaling loop | Izzudin |
+| Notes SaaS, its database script and its pipeline | Izzudin |
+| Rebuild (`paas/iac`, `ci/`) | Argya, then Izzudin |
+| Meter operation, usage reports, invoices and audit log (`provider/metering/README.md`), the report's role 4 page | Ryan |
+
+Two things need someone other than the author, or they prove nothing: the runbook is followed by someone who didn't write it, and the acceptance test is done by someone who didn't write the catalog's values.
+
+The demo split per role, with likely questions and fallbacks, is in the team's "Demo rehearsal by role" page.
 
 ## 2. What differs from the assignment
 
@@ -38,7 +40,7 @@ Argya follows the runbook, and the acceptance test is done by whoever did not wr
 | The hub on one fixed, wired machine | a laptop on campus Wi-Fi | its address can change, and it is the largest single point of failure |
 | Laptops joined by a switch | WireGuard over the campus Wi-Fi | encrypted, but slower, and it depends on the hub's address |
 | At least 8 GB of RAM per laptop | `<laptop-2>` has 6 GB | two spokes take 4 of them: nothing else may run there |
-| Five people, five laptops | two people, two laptops | one spoke laptop. When it is pulled, everything has to fit on the hub laptop |
+| Five people, five laptops | five people, two laptops on campus | one spoke laptop. When it is pulled, everything has to fit on the hub laptop |
 
 The report says this openly. Nobody has approved it, so don't write that.
 

@@ -20,7 +20,7 @@ Checked on 20/12/2026, before the test day, against the assignment PDF. **Update
 | 5. The hub on one fixed, wired machine | differs | a laptop on Wi-Fi: [PLAN.md, section 2](PLAN.md#2-what-differs-from-the-assignment) |
 | 6. No real IP addresses | ready | text, git history, PDF and all screenshots checked on 20/12. Check new evidence: 8.2 |
 | 7. Team log | ready | [team-log.md](provider/team-log.md), continue it |
-| Roles, one owner each, list sent to the lecturer | person | still a proposal in [PLAN.md](PLAN.md#1-team-and-roles). Two people instead of five |
+| Roles, one owner each, list sent to the lecturer | person | five owners in [PLAN.md](PLAN.md#1-team-and-roles); two of them on campus. List still to be sent to the lecturer |
 
 ## Phases
 
