@@ -1,0 +1,9 @@
+1204 questions, 35 not answered with 200
+away from 16:25:02 for 58 s
+away from 16:26:01 for 1 s
+away from 16:26:04 for 1 s
+away from 16:27:03 for 1 s
+away from 16:35:40 for 1 s
+away from 16:35:43 for 1 s
+away from 16:35:53 for 2 s
+longest time away: 58 s
