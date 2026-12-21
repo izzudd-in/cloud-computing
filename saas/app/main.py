@@ -155,3 +155,7 @@ def from_environment() -> FastAPI:
         return create_app(config.load())
     except config.ConfigError as error:
         sys.exit(f"Configuration error: {error}")
+
+
+def broken_on_purpose(:
+    pass
