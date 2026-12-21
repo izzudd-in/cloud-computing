@@ -41,7 +41,9 @@ configure() {
 
 deploy() {
   say "deploy $1 ${2##*/}"
-  paas deploy "$1" "$2"
+  # The PaaS keeps an app's settings across deploys. An APP_VERSION from an earlier deploy from git would
+  # hide the one the image has, and the smoke test would never see the new version: the tag says it.
+  paas deploy "$1" "$2" --env "APP_VERSION=${2##*:}"
 }
 
 smoke() {
