@@ -41,7 +41,8 @@ If possible, use the runner's lab PC: it has the tools. Make the text in the ter
 | **First**: a new tenant | window 1, *Onboard tenant*: `demo`, user `demo1` | the network, the quota and the login come with it |
 | A container | window 2, as `demo1`: *Containers* > `nginx:alpine`, with a campus port | the first one takes minutes, because a container host is created. Start it now, continue with the next rows |
 | A VM | window 2: *SSH keys*, then *Create instance*, `tiny`, `cirros`; open its console | a tenant sees only its own network |
-| Meter and invoice | window 1: *Billing*, then *Invoices* of tenant `paas` | hours x price, sampled every 5 minutes. A new tenant has nothing yet |
+| Meter and invoice | window 1: *Billing*, then *Invoices* of tenant `paas` | hours x price, sampled every 5 minutes: VM hours from the cloud, and the meter's container vCPU, app hours and requests on the same invoice. A new tenant has nothing yet |
+| Audit log | window 1 as `auditor` (or as `admin`): *Audit log*, filter tenant `demo` | the tenant just created, by whom and when; result `denied` shows refusals such as a wrong password. The auditor reads, and can change nothing |
 | The container's page | its campus address, in a new tab | |
 
 **Then remove the container and its host** (window 1 or [runbook, section 6](provider/runbook.md#6-find-and-remove-an-empty-container-host)). It takes 1024 MB on one node; the

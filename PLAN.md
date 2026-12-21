@@ -11,6 +11,7 @@ We are two people; the assignment is written for five. So each of us takes sever
 |---|---|---|---|---|
 | Argya | the hub laptop `<hub>`: hub VM, cloud API, portal, edge. Never unplugged | 1 | hv101, planned hv102 | `hennesseezz`; "B" in the team log |
 | Izzudin | `<laptop-2>`: the laptop that is pulled in the demo | 2 | hv201, hv202 | `halloizzudd`, `izzudd-in`; "teammate (host 2)" in the team log |
+| Ryan Wiratara Prasetyo (5025231224) | own laptop, not a cluster host | - | - | Role 4: metering and billing |
 
 **Proposal. Change it together, and then delete the word "Proposal".** It follows who did the work so far, according to the git history and the team log.
 
@@ -19,7 +20,7 @@ We are two people; the assignment is written for five. So each of us takes sever
 | 1 Data center operations | Argya; Izzudin for `<laptop-2>` | installed the hub, made the WireGuard bundle, keeps the cluster running |
 | 2 Network and access | Argya | edge, jump host, D1 evidence, address masking |
 | 3 Service catalog | Izzudin | wrote the catalog. Argya confirms the values on the running cluster |
-| 4 Metering and billing | Izzudin | wrote the metrics for the PaaS and the SaaS. Argya runs the meter on the hub laptop |
+| 4 Metering and billing | **Ryan** | prices, meter, usage reports, invoices and the audit log; presents them in the demo. Izzudin wrote the metrics for the PaaS and the SaaS; Argya starts the meter on the hub laptop |
 | 5 Capacity and placement | Argya | quotas, scheduler and spokes are provider settings on the hub. The runbook was written by Izzudin |
 | PaaS deploy API/CLI | Argya | first version of `paas.py`, with router and rolling update |
 | PaaS router and scaling | Izzudin | second version: standby router, recovery, spreading, scaling loop |
