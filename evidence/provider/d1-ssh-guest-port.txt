@@ -1,0 +1,15 @@
+# D1, from a laptop outside the hub (Ryan's), 21/12/2026 about 14:57: SSH to a tenant VM on its own campus port.
+# The VM d1valdi (tenant d1test) runs on Valdi's laptop; the hub forwards port 46006 to it.
+client$ ssh -p 46006 cirros@<hub>
+** WARNING: connection is not using a post-quantum key exchange algorithm.
+** This session may be vulnerable to "store now, decrypt later" attacks.
+** The server may need to be upgraded. See https://openssh.com/pq.html
+cirros@<hub>'s password:
+$ hostname
+d1valdi
+$ ip -4 addr show eth0
+2: eth0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc pfifo_fast qlen 1000
+    inet 10.100.20.13/24 brd 10.100.20.255 scope global dynamic noprefixroute eth0
+       valid_lft 41361sec preferred_lft 35961sec
+$ exit
+Connection to <hub> closed.
