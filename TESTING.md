@@ -6,7 +6,7 @@ bottom. The order is by dependency, with the risky steps early. Tick a step only
 | Prompt | Machine | Folder |
 |---|---|---|
 | `hub$` | Argya's laptop, the hub | `~/vdc/team/vdc-cluster` |
-| `repo$` | Argya's laptop | the clone of this repository (`~/College/cc/final-project`) |
+| `repo$` | Argya's laptop | the clone of this repository (`~/College/cc/cloud-computing`) |
 | `l2$` | Izzudin's laptop | `~/vdc-team` |
 | `lab$` | a lab PC outside the cluster, also the pipeline runner | `~/cloud-computing` |
 
@@ -72,7 +72,7 @@ hub$ cd ~/vdc/cloud2023/vdc-containers && nohup python3 vdc_containers.py --api 
        --bind 127.0.0.1 --state ~/vdc/team/containers-state --max-hosts 4 > ~/vdc/team/containers.log 2>&1 &
 hub$ cd ~/vdc/cloud2023/vdc-portal && nohup python3 portal.py --api http://127.0.0.1:36100 \
        --public-api http://<hub>:36100 --port 8080 --addon containers=http://127.0.0.1:8091 \
-       --meter-config ~/College/cc/final-project/provider/metering/metrics.json > ~/vdc/team/portal.log 2>&1 &
+       --meter-config ~/College/cc/cloud-computing/provider/metering/metrics.json > ~/vdc/team/portal.log 2>&1 &
 ```
 
 `--meter-config` puts the meter's charges (containers, tunnels, apps) on the portal's bills and invoices. Without it they show VM hours only.
