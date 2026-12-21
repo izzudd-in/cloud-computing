@@ -3,7 +3,7 @@
 # A cloud provider on two laptops
 
 <div class="who" markdown="1">
-Cloud Computing, final project on vdc-cluster. Argya {{write: Argya | full name and student number}} and Izzudin Ali Akbari {{write: Izzudin | student number}}. December 2026.<br>
+Cloud Computing, final project on vdc-cluster. Argya {{write: Argya | full name and student number}}, Izzudin Ali Akbari {{write: Izzudin | student number}} and Ryan Wiratara Prasetyo (5025231224). December 2026.<br>
 Repository: [github.com/izzudd-in/cloud-computing](https://github.com/izzudd-in/cloud-computing)
 </div>
 

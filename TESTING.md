@@ -65,13 +65,17 @@ save() { mkdir -p "$(dirname "$1")"; python3 ci/clean.py | tee "$1"; }      # us
 | 1.10 | Argya | start the container service **with `--max-hosts 4`**, and the portal (commands below) | `curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8080/` → 200 | `tail ~/vdc/team/containers.log ~/vdc/team/portal.log`. "Address in use": the old one still runs, `pkill -f vdc_containers.py; pkill -f portal.py` first |
 | 1.11 | Argya | `hub$ sudo ./cluster.sh hubctl vms`. For each one that is shut off: `sudo ./cluster.sh hubctl vm start <name>`, **`notesdb` first** | all `running`; `notesdb` on hv101 | |
 | 1.12 | Argya | **Backup before anything touches the database**, in the folder of 0.6 on `notesdb`: `doas ./db.sh status`, `doas ./db.sh backup`; copy `backups/` to the hub laptop | two `.dump` files. They hold customer data: never in git | no SSH: `hub$ sudo ./cluster.sh hubctl vm console notesdb`; `hubctl vm info notesdb` prints the login. Leave with Ctrl-] |
+| 1.13 | Argya | **The meter, now: it counts only while it runs.** Once: portal > *Accounts* > *Create account*, `meter` (role `provider`) and `auditor` (role `auditor`). Then [`provider/metering`, "Run it"](provider/metering/README.md#run-it): `--check`, then the `nohup` line. `USAGE_TOKEN` as in 7.1 | `--check` prints rows of every metric; `pgrep -af vdc_meter` shows it running | `USAGE_TOKEN` not there yet: start without it, `customer-*` stays empty. Restart the meter after part 3 |
 
 ```bash
 hub$ cd ~/vdc/cloud2023/vdc-containers && nohup python3 vdc_containers.py --api http://127.0.0.1:36100 \
        --bind 127.0.0.1 --state ~/vdc/team/containers-state --max-hosts 4 > ~/vdc/team/containers.log 2>&1 &
 hub$ cd ~/vdc/cloud2023/vdc-portal && nohup python3 portal.py --api http://127.0.0.1:36100 \
-       --public-api http://<hub>:36100 --port 8080 --addon containers=http://127.0.0.1:8091 > ~/vdc/team/portal.log 2>&1 &
+       --public-api http://<hub>:36100 --port 8080 --addon containers=http://127.0.0.1:8091 \
+       --meter-config ~/College/cc/final-project/provider/metering/metrics.json > ~/vdc/team/portal.log 2>&1 &
 ```
+
+`--meter-config` puts the meter's charges (containers, tunnels, apps) on the portal's bills and invoices. Without it they show VM hours only.
 
 The same `--state` folder as before is essential: an empty one knows none of the existing containers.
 
@@ -281,20 +285,22 @@ Argya is the provider and creates only the tenant. Izzudin is the customer, on a
 
 | # | Who | Do | You should see | If not |
 |---|---|---|---|---|
-| 7.1 | Argya | Start the meter early, it needs time to collect: [`provider/metering`, "Run it"](provider/metering/README.md#run-it). First `--check`, then let it run. `USAGE_TOKEN` is in `paas/iac/.secrets/PRODUCTION_USAGE_TOKEN` on the machine of part 3 | `--check` prints rows of `vm-hours`, `container-vcpu`, `app-hours`, `app-requests`, `customer-requests` | a metric with an error doesn't stop the others; fix that one |
+| 7.1 | Argya | Is the meter of 1.13 still running (`pgrep -af vdc_meter`)? Restart it once with `USAGE_TOKEN` set. If it never started: [`provider/metering`, "Run it"](provider/metering/README.md#run-it). First `--check`, then let it run. `USAGE_TOKEN` is in `paas/iac/.secrets/PRODUCTION_USAGE_TOKEN` on the machine of part 3 | `--check` prints rows of `vm-hours`, `container-vcpu`, `app-hours`, `app-requests`, `customer-requests` | a metric with an error doesn't stop the others; fix that one |
 | 7.2 | both | Two customers at the same time: each signs up on an own machine at the SaaS and writes a note | neither sees the other's note | |
 | 7.3 | Izzudin | Copy the address of one of your notes; the other opens it while logged in as the other customer | "not found", not the note | **stop and fix**: this is the point of D4 |
 | 7.4 | Izzudin | Sign up a third customer for the load. Then the command below. Don't deploy anything meanwhile | `before: 2 replicas`, then more; after the load, back to 2 | `hey not found`: `sudo apt-get install hey`. No growth: is the loop running (3.10)? |
 | 7.5 | Izzudin | Open `evidence/paas/cluster-loadtest/scaling.svg` in a browser | requests, replicas and container hosts go up **and** down | hosts stay flat: the replicas fitted on the hosts that were there. Run it once more with a third stage of `120s:32:5` **and another folder**, `evidence/paas/cluster-loadtest-2` (it refuses one that has a graph). Still flat: say so in the report |
 | 7.5b | Argya | The loop's own log of the test, with the time that a new container host took: `repo$ journalctl --user -u paas-autoscale --since '40 min ago' --no-pager \| save evidence/paas/cluster-loadtest/loop.txt` | lines with `saas:` and requests per second | earlier: a larger `--since` |
 | 7.6 | Argya | `M` as in 7.1: `$M --report --tenant paas \| save evidence/provider/cluster-meter-report.txt` | all three levels in one report | |
+| 7.7 | both | Invoices: portal as `admin` > *Billing > Invoices*, tenant `paas`, this month > *Print / PDF* to `evidence/provider/cluster-invoice-paas.pdf`; the same for `acme` if it is still there. *Billing > Reports*, by tenant > *Export CSV* | VM hours **and** the meter's lines (container vCPU, app hours, requests) with an amount | only VM hours: the portal was started without `--meter-config` (1.10) |
+| 7.8 | both | Audit log: log in once as `auditor` **with a wrong password**, then correctly. *Audit log* > *Export CSV*, then `repo$ python3 ci/clean.py < ~/Downloads/audit-events.csv > evidence/provider/cluster-audit-events.csv`. Filter result `denied`: screenshot `evidence/provider/screens/audit-denied.png`. *Tenant reports* > `paas` > *Print* to `evidence/provider/cluster-audit-report-paas.pdf` | the `auth.login denied` line; the actions of `paasbot` and of the pipeline's account | [`provider/metering`, "The audit log"](provider/metering/README.md#the-audit-log) |
 
 ```bash
 lab$ APP_URL=$SAAS EMAIL=<load customer> PASSWORD=<password> PAAS_ENV_FILE=paas.env TITLE="Load test on the team cluster" \
        STAGES="30s:2:5 90s:8:5 120s:16:5 30s:2:5" paas/loadgraph.sh saas evidence/paas/cluster-loadtest 2>&1 | save evidence/paas/cluster-loadtest.txt
 ```
 
-**Evidence:** the folder `evidence/paas/cluster-loadtest/` (the script fills it), `evidence/saas/screens/customer-1.png`, `customer-2.png`, `customer-2-refused.png`.
+**Evidence:** the folder `evidence/paas/cluster-loadtest/` (the script fills it), `evidence/saas/screens/customer-1.png`, `customer-2.png`, `customer-2-refused.png`. Role 4: `evidence/provider/cluster-meter-report.txt`, `cluster-invoice-paas.pdf`, `cluster-usage-report.csv`, `cluster-audit-events.csv`, `cluster-audit-report-paas.pdf`, `screens/audit-denied.png`.
 ⚪ If the load test can't run: the [simulated graph](evidence/paas/README.md) exists, but D4 asks for one from our cluster.
 
 ## 8. Collect the evidence and stop

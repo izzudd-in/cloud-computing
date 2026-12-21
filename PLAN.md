@@ -12,12 +12,12 @@ We are five. Only Argya and Izzudin can be on campus together, and the cluster n
 | A, Valdi | 1 Data center operations | PaaS router and scaling | none |
 | B, Argya | 2 Network and access | PaaS deploy API/CLI and CI/CD | the hub laptop `<hub>` (host 1): hub VM, cloud API, portal, edge; spokes hv101, planned hv102. Never unplugged |
 | C, Izzudin | 3 Service catalog | PaaS deploy API/CLI and CI/CD | `<laptop-2>` (host 2): spokes hv201, hv202. The laptop that is pulled in the demo |
-| D, Wepe | 4 Metering and billing | Metering for PaaS and SaaS | none |
+| D, Ryan Wiratara Prasetyo (Wepe), 5025231224 | 4 Metering and billing: prices, meter, usage reports, invoices and the audit log; presents them in the demo | Metering for PaaS and SaaS | none (own laptop) |
 | E, Ipang | 5 Capacity and placement | SaaS application (notes) | none |
 
-In git and the team log: Argya is `hennesseezz` and "B"; Izzudin is `halloizzudd` / `izzudd-in` and "teammate (host 2)".
+In git and the team log: Argya is `hennesseezz` and "B"; Izzudin is `halloizzudd` / `izzudd-in` and "teammate (host 2)"; Ryan is `wepeee`.
 
-**Who did the work so far** (git history and team log, 19-20/12), so each owner knows what to read before presenting:
+**Who did the work so far** (git history and team log, 19-21/12), so each owner knows what to read before presenting:
 
 | Part | Built by |
 |---|---|
@@ -27,6 +27,7 @@ In git and the team log: Argya is `hennesseezz` and "B"; Izzudin is `halloizzudd
 | Second PaaS version: standby router, recovery, spreading, scaling loop | Izzudin |
 | Notes SaaS, its database script and its pipeline | Izzudin |
 | Rebuild (`paas/iac`, `ci/`) | Argya, then Izzudin |
+| Meter operation, usage reports, invoices and audit log (`provider/metering/README.md`), the report's role 4 page | Ryan |
 
 Two things need someone other than the author, or they prove nothing: the runbook is followed by someone who didn't write it, and the acceptance test is done by someone who didn't write the catalog's values.
 
