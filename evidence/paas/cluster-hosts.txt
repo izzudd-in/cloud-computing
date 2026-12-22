@@ -1,0 +1,5 @@
+# paas hosts, 21/12/2026 14:45 — container hosts spread over laptops (brief 6.3)
+ctr-paas-1     laptop 1            ready           128 MB free  hello-1, hello-2, site-1, saas-1, saas-2, site-router-2
+ctr-paas-2     laptop 1            ready           640 MB free  hello-router-2, saas-router-2
+ctr-paas-3     laptop 3            ready           512 MB free  saas-3, saas-router
+any one spoke laptop can be lost: the rest has room for everything on it

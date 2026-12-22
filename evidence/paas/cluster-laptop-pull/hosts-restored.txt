@@ -1,0 +1,5 @@
+# paas hosts after the laptop returned (runbook section 2), 21/12/2026 16:37:40
+ctr-paas-1     laptop 1            ready           256 MB free  hello-1, site-1, site-router-2, saas-staging-router, saas-router-2, saas-1
+ctr-paas-2     laptop 1            ready           320 MB free  hello-router-2, saas-2, saas-staging-1
+ctr-paas-3     laptop 3            ready           256 MB free  saas-router, saas-3, hello-router, hello-3, saas-staging-router-2, site-router
+any one spoke laptop can be lost: the rest has room for everything on it

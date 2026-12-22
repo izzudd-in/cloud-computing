@@ -1,0 +1,11 @@
+saas: saas-router doesn't answer: campus port 47002 now goes to saas-router-2 on ctr-paas-1
+saas-staging: saas-staging-router-2 doesn't answer: campus port 47004 now goes to saas-staging-router on ctr-paas-1
+not answering: ctr-paas-3
+[   0 s] lost: ctr-paas-3 (laptop 3) with saas-1, saas-router, saas-staging-2, saas-staging-router-2
+[   4 s] the lost hosts are out of use
+[   4 s] restoring saas, saas-staging
+  saas-1 healthy
+  saas-staging-1 healthy
+[   8 s] saas: 3/3 replicas up
+[   8 s] saas-staging: 1/1 replicas up
+recovery complete after 76 s

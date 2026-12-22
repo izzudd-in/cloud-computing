@@ -1,0 +1,11 @@
+# hubctl vms, 21/12/2026 14:45 — a guest on every laptop (hub/hv1xx = laptop 1, hv2xx = 2, hv3xx = 3, hv4xx = 4)
+GUEST          TENANT       NODE     IMAGE      ADDRESS          RAM    STATE
+d1vm           d1test       hub      cirros     10.100.20.10     256    running
+d1vm2          d1test       hv201    cirros     10.100.20.11     256    running
+ctr-paas-1     paas         hub      alpine     10.101.20.10     1024   running
+d1phone        d1test       hv202    cirros     10.100.20.12     256    running
+notesdb        paas         hv101    alpine     10.101.20.12     1024   running
+ctr-paas-2     paas         hv102    alpine     10.101.20.13     1024   running
+d1valdi        d1test       hv301    cirros     10.100.20.13     256    running
+d1wepe         d1test       hv401    cirros     10.100.20.14     256    running
+ctr-paas-3     paas         hv302    alpine     10.101.20.14     1024   running
